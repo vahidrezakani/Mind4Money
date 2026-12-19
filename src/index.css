@@ -67,11 +67,8 @@
 [data-theme="dark"] .text-navy { color:#dce7f1; }
 @media print { aside,header,nav,footer,button { display:none!important } main { margin:0!important;padding:0!important } }
 
-.hero-panel { background: radial-gradient(ellipse at 12% 35%,#23635f 0%,transparent 55%),#101c2c; }
-.hero-preview { box-shadow: 0 24px 60px #0005, inset 0 1px 0 #ffffff26; transition: transform 220ms ease, box-shadow 220ms ease; }
-@media (min-width:1024px) { .hero-preview { transform: perspective(1100px) rotateY(8deg) rotateX(3deg); } .hero-preview:hover,.hero-preview:focus-visible { transform: perspective(1100px) rotateY(0deg) rotateX(0deg); } }
 .mobile-nav { padding-bottom: max(8px,env(safe-area-inset-bottom)); }
 [data-theme="dark"] .m4-surface { background:#1b293a!important;border-color:#344457;color:#e8edf2; }
 [data-theme="dark"] .m4-surface :where(.bg-\[\#eff5f1\],.bg-\[\#fbfaf7\],.bg-\[\#faf7ee\],.bg-\[\#f9f7f1\]) { background-color:#25394a;color:#e8edf2; }
 [data-theme="dark"] .m4-surface :where(.text-\[\#16695b\],.text-\[\#17695c\]) { color:#8ee2c6; }
-@media(prefers-reduced-motion:no-preference){main>section,main>div { animation:rise-in 180ms ease-out both; }}
+

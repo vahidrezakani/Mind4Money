@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 
-export const surface='m4-surface rounded-[18px] border border-line bg-white shadow-[0_3px_15px_-12px_#101c2c35]'
+export const surface='m4-surface rounded-[21px] border border-[#e6e2d9] bg-white bg-linear-to-b from-white to-[#fcfbf8] shadow-raised'
 export const fieldDepth='shadow-recessed focus:border-emerald'
 export const goldMetal='bg-gold bg-linear-to-br from-[#f6dfaa] via-gold to-[#bb9250] text-navy shadow-metal hover:from-[#fae9c4]'
 export const navyMetal='bg-navy bg-linear-to-b from-[#263c51] to-navy text-white shadow-[inset_0_1px_0_#ffffff32,0_4px_9px_#101c2c26] hover:from-[#31495f]'
