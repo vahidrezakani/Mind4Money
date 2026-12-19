@@ -35,15 +35,15 @@ export function AuthForm({initial,accounts,finish,save}:{initial:AuthMode;accoun
       if(pending)save({...pending,password:pw})
       switchTo('login');setInfo('رمز آزمایشی تغییر کرد. با رمز جدید وارد شوید.');return
     }
-    const existing=accounts.find(a=>a.phone===contact||(mode==='forgot'&&a.email.toLowerCase()===contact))
+    const existing=accounts.find(a=>a.phone===contact||(mode==='forgot'&&a.email&&a.email.toLowerCase()===contact))
     if(mode==='login'){
       if(!existing||existing.password!==pw){setError('شماره همراه یا رمز عبور درست نیست.');return}
       finish(existing);return
     }
     if(mode==='signup'){
       const name=get('name'),email=get('email').toLowerCase()
-      if(name.split(/\s+/).length<2||!phoneValid(contact)||!emailValid(email)||!validPass(pw)||pw!==get('repeat')||!data.has('terms')){setError('نام کامل، موبایل و ایمیل معتبر، رمز یکسانِ حداقل ۸ نویسه و پذیرش شرایط لازم است.');return}
-      if(existing||accounts.some(a=>a.email===email)){setError('این شماره یا ایمیل قبلاً در این نشست ثبت شده است.');return}
+      if(!name||!phoneValid(contact)||(email!==''&&!emailValid(email))||!validPass(pw)||pw!==get('repeat')||!data.has('terms')){setError('نام، موبایل معتبر، رمز یکسانِ حداقل ۸ نویسه و پذیرش شرایط لازم است؛ ایمیل اختیاری است.');return}
+      if(existing||(email!==''&&accounts.some(a=>a.email===email))){setError('این شماره یا ایمیل قبلاً در این نشست ثبت شده است.');return}
       setPending({name,phone:contact,email,password:pw,emailVerified:false,extraSession:false})
     }else{
       if(!existing){setError('حساب نمونه‌ای با این اطلاعات پیدا نشد.');return}
@@ -56,9 +56,9 @@ export function AuthForm({initial,accounts,finish,save}:{initial:AuthMode;accoun
     {info&&<p role="status" className="rounded-xl bg-[#e7f3ed] p-3 text-sm text-[#16695b]">{info}</p>}
     <form className="grid gap-3" onSubmit={submit} noValidate key={`${mode}-${step}`}>
       {step==='input'&&<>
-        {mode==='signup'&&<Label title="نام و نام خانوادگی"><input className={field} name="name" maxLength={65} autoComplete="off"/></Label>}
+        {mode==='signup'&&<Label title="نام نمایشی"><input className={field} name="name" maxLength={65} autoComplete="off"/></Label>}
         <Label title={mode==='forgot'?'شماره موبایل یا ایمیل (روش دریافت کد)':'شماره تلفن همراه'}><input autoFocus={mode!=='signup'} className={field} name="contact" dir="ltr" inputMode={mode==='forgot'?'text':'tel'} placeholder={mode==='forgot'?'09120000000 / amin@example.test':'09120000000'} autoComplete="off"/></Label>
-        {mode==='signup'&&<Label title="آدرس ایمیل"><input className={field} name="email" dir="ltr" type="email" autoComplete="off"/></Label>}
+        {mode==='signup'&&<Label title="آدرس ایمیل (اختیاری)"><input className={field} name="email" dir="ltr" type="email" autoComplete="off"/></Label>}
       </>}
       {step==='verify'&&<><p className="rounded-xl bg-[#f7efdf] p-3 text-sm leading-7">مقصد نمونه: <bdi>{destination}</bdi><br/>کد آزمایشی: <strong>۲۴۶۸۱۰</strong></p><Label title="کد یک‌بارمصرف"><input autoFocus className={field} name="code" dir="ltr" inputMode="numeric" maxLength={6}/></Label><button type="button" className={secondary} onClick={()=>setInfo('کد آزمایشی دوباره آماده شد: ۲۴۶۸۱۰')}>ارسال مجدد آزمایشی</button></>}
       {(step==='reset'||(step==='input'&&(mode==='login'||mode==='signup')))&&<Label title={step==='reset'?'رمز جدید':'رمز عبور'}><input className={field} name="password" type="password" dir="ltr" autoComplete="off"/></Label>}
