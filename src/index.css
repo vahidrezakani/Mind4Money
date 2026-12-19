@@ -58,3 +58,11 @@
     scroll-behavior: auto !important;
   }
 }
+
+[data-theme="dark"] { background: #101c2c !important; color: #e8edf2; --color-navy:#dce7f1; --color-muted:#aab8c7; --color-line:#344457; --color-ivory:#202e40; }
+[data-theme="dark"] :where(.bg-white,.bg-white\/65) { background-color:#1b293a!important; color:#e8edf2; }
+[data-theme="dark"] :where(input,select,textarea) { background-color:#202e40!important;color:#e8edf2!important; }
+[data-theme="dark"] .bg-navy { background-color:#142437!important;color:#e8edf2; }
+[data-theme="dark"] :where(main,header) { color:#e8edf2; }
+[data-theme="dark"] .text-navy { color:#dce7f1; }
+@media print { aside,header,nav,footer,button { display:none!important } main { margin:0!important;padding:0!important } }
