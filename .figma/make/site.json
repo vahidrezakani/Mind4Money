@@ -1,0 +1,10 @@
+{
+  "description": "مدیریت مالی، هزینه‌ها، دارایی‌ها و اهداف را در یک سوپراپ فارسی یکپارچه کنید؛ با تحلیل سرمایه‌گذاری، دستیار هوشمند و آموزش مالی برای رشد ثروت.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

@@ -1,0 +1,612 @@
+import { useEffect, useRef, useState } from 'react'
+import type { ChangeEvent, FormEvent, ReactNode } from 'react'
+import { comparison, makeReply, plans, stories, suggestions, topics } from './financial-insights'
+import type { Reply, Story, Topic } from './financial-insights'
+import { AccountSettings, AuthForm, demo } from './account'
+import type { Account, AuthMode } from './account'
+import { Mentoring, Support, sampleBookings } from './services'
+import type { Message, Ticket } from './services'
+import { Allocation, Orb, ServiceRelief, Trend, WealthArt, fieldDepth, goldMetal, lift, navyMetal, surface } from './dimension'
+
+const paths: Record<string, string> = {
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  exchange: 'M3 7h17l-4-4m5 14H4l4 4', wallet: 'M20 8V5H5a2 2 0 0 0-2 2v12h18v-4m-18-8a2 2 0 0 0 2 2h16v6h-6a3 3 0 0 1 0-6m1 3h1',
+  chart: 'M3 3v18h18M6 15l5-5 4 3 6-7m-5 0h5v5', target: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-4 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+  spark: 'M12 2c0 6 4 10 10 10-6 0-10 4-10 10 0-6-4-10-10-10 6 0 10-4 10-10ZM20 2v4m-2-2h4',
+  book: 'M12 6c-3-3-7-3-10-2v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-7-1-10 2v15', crown: 'm2 7 5 4 5-7 5 7 5-4-3 12H5z',
+  plus: 'M12 5v14M5 12h14', down: 'm6 9 6 6 6-6', left: 'm14 6-6 6 6 6', arrow: 'M20 12H4m6-6-6 6 6 6',
+  bell: 'M18 8a6 6 0 0 0-12 0c0 8-3 8-3 10h18c0-2-3-2-3-10m-8 13h4', calendar: 'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18',
+  in: 'M18 6 6 18m0-8v8h8', out: 'M6 18 18 6m-8 0h8v8', safe: 'M4 7h16v13H4zM7 7V4h10v3m-7 7h4m-2-2v4',
+  layers: 'm12 2 10 5-10 5L2 7zm10 10-10 5-10-5m20 5-10 5-10-5', close: 'm6 6 12 12M6 18 18 6', menu: 'M4 6h16M4 12h16M4 18h16',
+  bag: 'M4 8h16l1 13H3zm4 0V6a4 4 0 0 1 8 0v2', home: 'm2 11 10-8 10 8M5 10v11h14V10', check: 'm4 12 5 5L20 6', search: 'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',
+  chat:'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.9-3.6A8.5 8.5 0 1 1 21 11.5ZM8 10h9m-9 4h5',
+  send:'M12 20V4m-6 6 6-6 6 6', clip:'m8 12 6-6a4 4 0 0 1 6 6l-8 8a6 6 0 0 1-8-8l8-8m-3 9 6-6a1.5 1.5 0 0 1 2 2l-7 7',
+  lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2', more:'M5 12h.01M12 12h.01M19 12h.01', copy:'M8 8h12v13H8zM16 5V3H4v14h2',
+  edit:'m4 16 12-12 4 4L8 20H4zm9-9 4 4', trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7',
+  news:'M4 3h16v18H4zM8 7h8m-8 4h8m-8 4h5', globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20m-10-10c5 5 5 15 0 20-5-5-5-15 0-20Z',
+  coin:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-12-5h3a2.5 2.5 0 0 1 0 5h-3m0 0h4a2.5 2.5 0 0 1 0 5h-4zm0-7v14m2-14v2m0 10v2',
+  phone:'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm4 17h2',
+  clock:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2', info:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-10-1v6m0-10h.01',
+  pin:'m12 21 6-8a7 7 0 1 0-12 0zm2-12a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+}
+function Icon({name, size=20}: {name:string; size?:number}) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d={paths[name]}/></svg>
+}
+const nav = [
+  ['dashboard','داشبورد','grid'],['transactions','تراکنش‌ها','exchange'],['budget','بودجه و بدهی','wallet'],['assets','دارایی و سرمایه‌گذاری','chart'],['goals','اهداف مالی','target'],['assistant','دستیار هوشمند','spark'],['mentoring','منتورینگ مالی','calendar'],['support','پشتیبانی','chat'],['markets','اخبار و تحلیل بازار','news'],['academy','آکادمی مالی','book'],['plans','اشتراک‌ها','crown'],['account','پروفایل و تنظیمات','lock'],
+] as const
+type Page = typeof nav[number][0]
+const restricted:Page[]=['transactions','budget','assets','goals','assistant','account']
+type Tx = {id:number; title:string; cat:string; amount:number; type:'in'|'out'; date:Date}
+type Goal = {title:string; target:number; saved:number; icon:string}
+const f = (v:number) => v.toLocaleString('fa-IR')
+const money = (v:number) => `${f(v)} تومان`
+const now = new Date()
+const monthKey = (d:Date) => new Intl.DateTimeFormat('fa-IR',{year:'numeric',month:'numeric'}).format(d)
+const monthLabel = (d:Date) => new Intl.DateTimeFormat('fa-IR',{month:'long'}).format(d)
+const dateLabel = (d:Date) => new Intl.DateTimeFormat('fa-IR',{day:'numeric',month:'long'}).format(d)
+const months: Date[] = []
+let cursor = new Date(now)
+for(let i=0;i<6;i++){
+  months.unshift(new Date(cursor))
+  const key = monthKey(cursor)
+  while(monthKey(cursor)===key) cursor.setDate(cursor.getDate()-1)
+}
+const cats = ['مسکن','خوراک','خرید و سبک زندگی','حمل‌ونقل','سایر']
+const tones = ['#1d8a78','#c6a15b','#314760','#83a99e','#a8a29e']
+const seed: Tx[] = [
+  {id:1,title:'حقوق ماهانه',cat:'حقوق',amount:42000000,type:'in',date:now},
+  {id:2,title:'خرید سوپرمارکت',cat:'خوراک',amount:2350000,type:'out',date:now},
+  {id:3,title:'پروژه طراحی',cat:'درآمد جانبی',amount:6500000,type:'in',date:now},
+  {id:4,title:'اجاره خانه',cat:'مسکن',amount:12500000,type:'out',date:now},
+  {id:5,title:'رستوران و کافه',cat:'خوراک',amount:4150000,type:'out',date:now},
+  {id:6,title:'خرید لوازم ورزشی',cat:cats[2],amount:5700000,type:'out',date:now},
+  {id:7,title:'رفت‌وآمد',cat:cats[3],amount:3700000,type:'out',date:now},
+  ...months.slice(0,5).flatMap((date,i):Tx[]=>[
+    {id:20+i*2,title:'درآمد ماهانه',cat:'حقوق',amount:[28,34,31,43,39][i]*1e6,type:'in',date},
+    {id:21+i*2,title:'هزینه ماهانه',cat:cats[4],amount:[17,21,19,25,22][i]*1e6,type:'out',date},
+  ])
+]
+const initialGoals:Goal[] = [{title:'صندوق اضطراری',target:100e6,saved:72e6,icon:'safe'},{title:'خرید خودرو',target:350e6,saved:147e6,icon:'target'}]
+const courses = [
+  {title:'اصول مدیریت پول',icon:'wallet',level:'مقدماتی',lessons:['درآمد خالص را از مجموع دریافتی‌ها و کسورات به دست بیاورید.','هزینه‌ها را به ضروری و اختیاری تقسیم کنید.','پس‌انداز را در ابتدای ماه کنار بگذارید.']},
+  {title:'آشنایی با سرمایه‌گذاری',icon:'chart',level:'تخصصی',lessons:['هدف و افق زمانی سرمایه‌گذاری را مشخص کنید.','پخش سرمایه میان چند دارایی، ریسک تمرکز را کاهش می‌دهد.','ریسک و هزینه هر سرمایه‌گذاری را پیش از انتخاب بررسی کنید.']},
+  {title:'بودجه‌بندی کاربردی',icon:'target',level:'مقدماتی',lessons:['برای هر دسته هزینه سقف تعیین کنید.','هزینه واقعی را در پایان هفته با بودجه مقایسه کنید.']},
+]
+const panel=surface
+const input=`min-h-11 w-full rounded-xl border border-line bg-[#faf9f6] px-3 text-sm ${fieldDepth}`
+const subtle='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold text-[#17695c] hover:bg-[#edf5f1]'
+function Button({children,onClick,kind='primary',type='button'}:{children:ReactNode;onClick?:()=>void;kind?:'primary'|'gold'|'light';type?:'button'|'submit'}) {
+  return <button type={type} onClick={onClick} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold ${lift} ${kind==='gold'?goldMetal:kind==='light'?'border border-line bg-white text-navy shadow-raised hover:bg-ivory':navyMetal}`}>{children}</button>
+}
+function Brand(){return <div className="flex items-center gap-3"><div className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-gold text-navy"><svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m4 23 7-13 5 8 5-8 7 13M8 23l4-7m8 7 4-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="16" cy="7" r="2" fill="currentColor"/></svg></div><div><div className="text-[17px] font-extrabold text-white">هم‌مسیر مالی</div><div dir="ltr" className="text-xs font-semibold tracking-[.09em] text-[#dfc18a]">MIND4MONEY</div></div></div>}
+function Modal({title,close,children}:{title:string;close:()=>void;children:ReactNode}){
+  const ref=useRef<HTMLDialogElement>(null)
+  useEffect(()=>{const d=ref.current;d?.showModal();return()=>d?.close()},[])
+  return <dialog ref={ref} dir="rtl" aria-labelledby="modal-title" onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget)close()}} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-32px)] max-w-lg overflow-auto rounded-3xl border border-line bg-white p-0 text-navy shadow-2xl backdrop:bg-navy/60">
+    <div className="p-5 sm:p-6"><div className="mb-4 flex items-center justify-between gap-3"><h2 id="modal-title" className="text-xl font-extrabold">{title}</h2><button aria-label="بستن" onClick={close} className="grid size-11 place-items-center rounded-xl hover:bg-ivory"><Icon name="close"/></button></div>{children}</div>
+  </dialog>
+}
+function Field({label,children}:{label:string;children:ReactNode}){return <label className="grid gap-1.5 text-sm font-semibold">{label}{children}</label>}
+function Empty({icon='search',children}:{icon?:string;children:ReactNode}){return <div className="grid justify-items-center gap-3 px-4 py-10 text-center text-sm text-muted"><Icon name={icon} size={27}/>{children}</div>}
+function Progress({percent,label}:{percent:number;label:string}) {return <div role="progressbar" aria-label={label} aria-valuenow={Math.min(100,percent)} className="h-2 overflow-hidden rounded-full bg-[#e9ede8] shadow-recessed"><div className="h-full rounded-full bg-emerald bg-linear-to-b from-[#51aa95] to-[#176f62] motion-safe:transition-[width] motion-safe:duration-250" style={{width:`${Math.min(100,percent)}%`}}/></div>}
+const sum=(list:Tx[],type:Tx['type'])=>list.filter(t=>t.type===type).reduce((a,t)=>a+t.amount,0)
+function FlowChart({tx,range,setRange}:{tx:Tx[];range:number;setRange:(n:number)=>void}){
+  const selected=months.slice(-range), series=selected.map(date=>{const rows=tx.filter(t=>monthKey(t.date)===monthKey(date));return [sum(rows,'in'),sum(rows,'out')]})
+  const max=Math.max(10,Math.ceil(Math.max(...series.flat())/1e7)*10)
+  const coords=(j:number)=>series.map((pair,i)=>[20+i*(490/(series.length-1)),140-pair[j]/(max*1e6)*130])
+  const curve=(arr:number[][])=>arr.reduce((s,[x,y],i)=>{if(!i)return `M${x},${y}`;const [px,py]=arr[i-1],mid=(x+px)/2;return `${s} C${mid},${py} ${mid},${y} ${x},${y}`},'')
+  return <section className={`${panel} min-w-0 px-5 pt-4 pb-4`}>
+    <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-[17px] font-extrabold">جریان نقدی</h2><p className="mt-0.5 text-sm text-muted">روند درآمد و هزینه در ماه‌های اخیر</p></div><label><span className="sr-only">بازه نمودار</span><select className="min-h-11 rounded-xl border border-line bg-[#faf9f6] px-3 text-sm" value={range} onChange={e=>setRange(+e.target.value)}><option value={6}>۶ ماه اخیر</option><option value={3}>۳ ماه اخیر</option></select></label></div>
+    <div className="mt-3 flex gap-4 text-sm text-muted">{[['#1d8a78','درآمد'],['#c6a15b','هزینه']].map(([color,label])=><span className="flex items-center gap-2" key={label}><i className="size-2.5 rounded-full" style={{background:color}}/>{label}</span>)}<span className="ms-auto text-xs">میلیون تومان</span></div>
+    <div dir="ltr" className="mt-2 grid grid-cols-[27px_minmax(0,1fr)] gap-1"><div className="flex h-[157px] flex-col justify-between pt-1 pb-2 text-xs text-muted">{[1,.75,.5,.25,0].map(p=><span key={p}>{f(Math.round(p*max))}</span>)}</div>
+      <div className="min-w-0"><svg role="img" aria-label="نمودار روند درآمد و هزینه" className="h-[157px] w-full overflow-visible" viewBox="0 0 530 150" preserveAspectRatio="none"><defs><linearGradient id="area" x2="0" y2="1"><stop stopColor="#1d8a78" stopOpacity=".15"/><stop offset="1" stopColor="#1d8a78" stopOpacity=".015"/></linearGradient></defs>
+      {[10,42.5,75,107.5,140].map(y=><path key={y} d={`M0 ${y}H530`} stroke="#e9e8e2" strokeDasharray={y===140?undefined:'5 5'}/>)}
+      <path d={`${curve(coords(0))} L510,140 L20,140 Z`} fill="url(#area)"/>
+      {[0,1].map(j=><g key={j} stroke={j?'#aa813d':'#1d8a78'}><path vectorEffect="non-scaling-stroke" d={curve(coords(j))} transform="translate(0 3)" opacity=".15" fill="none" strokeWidth="5"/><path vectorEffect="non-scaling-stroke" d={curve(coords(j))} fill="none" strokeWidth="2.5"/>{coords(j).map(([x,y],i)=><circle key={x} cx={x} cy={y} r="3.6" fill="white" strokeWidth="2"><title>{monthLabel(selected[i])}، {j?'هزینه':'درآمد'}: {money(series[i][j])}</title></circle>)}</g>)}
+      </svg><div className="flex justify-between gap-0.5 px-[2%] text-xs text-muted">{selected.map(d=><span key={monthKey(d)}>{monthLabel(d)}</span>)}</div></div>
+    </div>
+  </section>
+}
+function Expenses({rows}:{rows:Tx[]}){
+  const total=sum(rows,'out');let offset=0
+  const data=cats.map((cat,i)=>({cat,color:tones[i],val:sum(rows.filter(t=>t.cat===cat),'out')})).filter(d=>d.val)
+  return <section className={`${panel} px-5 pt-4 pb-4`}><h2 className="text-[17px] font-extrabold">ترکیب هزینه‌ها</h2><p className="mt-0.5 text-sm text-muted">سهم هر دسته از مخارج این ماه</p>
+    {total?<div className="mt-3 grid items-center gap-3 min-[480px]:grid-cols-[1fr_125px] xl:grid-cols-[1fr_128px]"><div className="relative order-first mx-auto size-[122px] min-[480px]:order-last"><svg className="size-full -rotate-90" viewBox="0 0 120 120" aria-hidden="true">{data.map(d=>{const length=d.val/total*100;const at=offset;offset+=length;return <circle key={d.cat} cx="60" cy="60" r="50" fill="none" stroke={d.color} strokeWidth="11" pathLength="100" strokeDasharray={`${Math.max(0,length-1.6)} ${100-Math.max(0,length-1.6)}`} strokeDashoffset={-at}/>})}</svg><div className="absolute inset-0 grid content-center text-center"><span className="text-[17px] font-extrabold">{f(+(total/1e6).toFixed(1))}</span><span className="text-xs text-muted">میلیون تومان</span></div></div>
+    <div className="grid gap-2.5">{data.map(d=><div key={d.cat} className="flex items-center gap-2 text-sm"><i className="size-2.5 shrink-0 rounded-full" style={{background:d.color}}/><span>{d.cat}</span><b className="ms-auto text-muted">{f(Math.round(d.val/total*100))}٪</b></div>)}</div></div>:<Empty>هنوز هزینه‌ای برای این ماه ثبت نشده است.</Empty>}
+  </section>
+}
+
+function TxList({rows}:{rows:Tx[]}){
+  if(!rows.length)return <Empty>تراکنشی پیدا نشد. فیلترها را تغییر دهید یا یک تراکنش جدید ثبت کنید.</Empty>
+  return <ul className="divide-y divide-line">{rows.map(t=><li key={t.id} className="flex min-w-0 items-center gap-3 py-3"><span className={`grid size-10 shrink-0 place-items-center rounded-xl ${t.type==='in'?'bg-[#e8f3ee] text-[#16695b]':'bg-[#f7efe2] text-[#825d2e]'}`}><Icon name={t.type==='in'?'in':t.cat==='مسکن'?'home':'bag'} size={18}/></span><div className="min-w-0"><div className="break-words text-sm font-bold">{t.title}</div><div className="text-sm text-muted">{t.cat} · {dateLabel(t.date)}</div></div><div className={`ms-auto shrink-0 text-left text-sm font-bold ${t.type==='in'?'text-[#16695b]':''}`}><span dir="ltr">{t.type==='in'?'+':'−'}{f(t.amount)}</span><span className="ms-1 font-medium text-muted">تومان</span></div></li>)}</ul>
+}
+function GoalList({items,open}:{items:Goal[];open:(i:number)=>void}){
+  if(!items.length)return <Empty icon="target">هنوز هدفی ندارید. اولین هدف مالی‌تان را بسازید.</Empty>
+  return <div className="grid gap-2">{items.map((g,i)=>{const p=Math.floor(g.saved/g.target*100);return <button key={i} onClick={()=>open(i)} className="grid w-full gap-2 rounded-xl px-1 py-2 text-start hover:bg-[#f8f8f4]"><span className="flex items-center gap-2 text-sm font-bold"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#e8f3ee] text-[#16695b]"><Icon name={g.icon} size={17}/></span>{g.title}<span className="ms-auto text-[#16695b]">{f(p)}٪</span></span><Progress percent={p} label={g.title}/><span className="text-sm text-muted">{f(g.saved)} از {money(g.target)}</span></button>})}</div>
+}
+type Overlay =
+  | {kind:'tx'|'goal'|'asset'|'gate'|'notice'|'system'|'history'|'consent'|'quota'|'phone'|'alerts'}
+  | {kind:'contribute'|'pay'|'course'|'plan'|'limit'; index:number}
+  | {kind:'auth'; mode:AuthMode}
+  | {kind:'rename'|'deleteChat'; id:string}
+  | {kind:'copyReply'; text:string}
+  | {kind:'article'; id:string}
+const initialAssets = [
+  {title:'صندوق درآمد ثابت',value:185e6},{title:'طلا و سکه',value:142e6},{title:'سهام و صندوق سهامی',value:95e6},{title:'وجه نقد',value:63e6},
+]
+const initialDebts = [{title:'قسط وام شخصی',value:18e6},{title:'خرید اقساطی لپ‌تاپ',value:9.5e6}]
+type Attachment = {name:string; url:string; image:boolean}
+type Turn = { id:string; question:string; files:Attachment[]; reply?:Reply }
+type Conversation = { id:string; title:string; turns:Turn[]; saved:Date; sample?:boolean }
+const examples:Conversation[] = [
+  {id:'example-cost',title:'مرور بودجه هفتگی',sample:true,saved:now,turns:[{id:'example-turn-1',question:'چطور بودجه هفتگی ببندم؟',files:[],reply:makeReply('بودجه هفتگی',null,0,false)}]},
+  {id:'example-risk',title:'آشنایی با ریسک سرمایه‌گذاری',sample:true,saved:now,turns:[{id:'example-turn-2',question:'ریسک سرمایه‌گذاری چیست؟',files:[],reply:makeReply('ریسک سرمایه‌گذاری چیست؟',null,0,false)}]},
+]
+const makeId=()=>globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.random()}`
+function quotaReset(date:Date){
+  const next=new Date(date)
+  next.setHours(0,0,0,0)
+  const key=monthKey(next)
+  while(monthKey(next)===key)next.setDate(next.getDate()+1)
+  return dateLabel(next)
+}
+const sections:Record<Page,string> = {
+  dashboard:'تصویری روشن از وضعیت مالی شما', transactions:'درآمد و هزینه‌ها را ثبت، دسته‌بندی و مرور کنید.',
+  budget:'برای مخارج سقف تعیین کنید و بدهی‌ها را قدم‌به‌قدم کاهش دهید.',
+  assets:'ارزش دارایی‌ها و ترکیب سبد خود را بررسی کنید.',
+  goals:'برای برنامه‌های مهم زندگی، به‌تدریج پس‌انداز کنید.',
+  assistant:'درباره بودجه، دارایی‌ها و تصمیم‌های مالی گفت‌وگو کنید.',
+  mentoring:'از تجربه متخصصان انسانی برای تصمیم‌های مالی استفاده کنید.',
+  support:'درخواست‌های خود را ثبت کنید و پاسخ‌ها و راهنماها را در یکجا ببینید.',
+  account:'اطلاعات شخصی، امنیت حساب و نشست‌های فعال',
+  markets:'رویدادهای اثرگذار بر بازار را در پنج حوزه دنبال کنید.',
+  academy:'قدم‌به‌قدم مهارت تصمیم‌گیری مالی را بسازید.',
+  plans:'پلنی متناسب با مرحله فعلی مسیر مالی‌تان انتخاب کنید.',
+}
+const parseAmount=(s:string)=>Number(s.replace(/[۰-۹]/g,x=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(x))).replace(/[٠-٩]/g,x=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(x))).replace(/[,\s٬]/g,''))
+const readPage=():Page=>nav.find(n=>n[0]===window.location.hash.slice(1))?.[0]??'dashboard'
+
+const square='grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-ivory hover:text-navy'
+function IconButton({icon,label,onClick}:{icon:string;label:string;onClick:()=>void}){
+  return <button type="button" aria-label={label} title={label} onClick={onClick} className={square}><Icon name={icon} size={18}/></button>
+}
+type Usage = { used:number; limit:number; plan:number; reset:string }
+function UsageCard({usage,settings,upgrade}:{usage:Usage;settings:()=>void;upgrade:()=>void}){
+  const remaining=Math.max(0,usage.limit-usage.used)
+  return <section className="min-w-0 rounded-2xl border border-[#e9e3d5] bg-[#faf7ee] p-3.5" aria-label="مصرف سهمیه ماهانه">
+    <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-1.5 text-sm font-extrabold"><Icon name="crown" size={17}/> پلن {plans[usage.plan].name}</h3><span className="rounded-full bg-white px-2 py-1 text-xs font-bold text-[#725727]">سهمیه ماهانه</span></div>
+    <p className="mt-3 flex flex-wrap justify-between gap-1 text-sm text-muted"><strong className="text-navy">{f(remaining)} پیام باقی‌مانده</strong><span>{f(usage.used)} / {f(usage.limit)} مصرف</span></p>
+    <div className="mt-2"><Progress percent={Math.round(usage.used/usage.limit*100)} label="درصد مصرف پیام‌های ماهانه"/></div>
+    <p className="mt-2 flex items-start gap-1.5 text-sm text-muted"><Icon name="clock" size={15}/> بازنشانی {usage.reset}، ساعت ۰۰:۰۰</p>
+    <div className="mt-1 flex flex-wrap items-center justify-between"><button className="min-h-11 text-sm font-semibold text-[#17695c] underline-offset-4 hover:underline" onClick={settings}>تنظیم سهمیه آزمایشی</button>{usage.plan<3&&<button className="min-h-11 text-sm font-bold text-navy underline-offset-4 hover:underline" onClick={upgrade}>ارتقای پلن</button>}</div>
+  </section>
+}
+type HistoryProps = { conversations:Conversation[]; activeId:string|null; choose:(id:string)=>void; start:()=>void; rename:(id:string)=>void; remove:(id:string)=>void }
+function ChatHistory({conversations,activeId,choose,start,rename,remove}:HistoryProps){
+  const [menu,setMenu]=useState<string|null>(null)
+  return <div className="flex min-h-0 flex-1 flex-col">
+    <Button onClick={()=>{setMenu(null);start()}}><Icon name="plus" size={18}/> گفت‌وگوی جدید</Button>
+    <div className="mt-5 mb-2 flex items-center justify-between gap-2 text-sm font-bold"><span>گفت‌وگوهای اخیر</span><span className="rounded-full bg-ivory px-2 py-0.5 text-xs">{f(conversations.length)}</span></div>
+    <div className="min-h-0 overflow-y-auto">
+      {!conversations.length&&<Empty icon="chat">گفت‌وگوهای این نشست اینجا نمایش داده می‌شوند.</Empty>}
+      <ul className="grid gap-1">{conversations.map(c=><li key={c.id} className={`rounded-xl border ${activeId===c.id?'border-[#d8e8df] bg-[#eef5f0]':'border-transparent hover:bg-[#f8f7f3]'}`}>
+        <div className="flex items-center">
+          <button onClick={()=>{setMenu(null);choose(c.id)}} aria-current={activeId===c.id?'true':undefined} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-xl ps-2 text-start"><span className="text-[#16695b]"><Icon name="chat" size={17}/></span><span className="min-w-0"><span className="block truncate text-sm font-bold">{c.title}</span><span className="block text-sm text-muted">{c.sample?'گفت‌وگوی نمونه':dateLabel(c.saved)}</span></span></button>
+          <button aria-label={`گزینه‌های ${c.title}`} aria-expanded={menu===c.id} onClick={()=>setMenu(menu===c.id?null:c.id)} className={square}><Icon name="more" size={22}/></button>
+        </div>
+        {menu===c.id&&<div className="flex flex-wrap gap-x-3 px-2 pb-1 text-sm"><button onClick={()=>{setMenu(null);rename(c.id)}} className="flex min-h-11 items-center gap-1 text-navy"><Icon name="edit" size={15}/>تغییر نام</button><button onClick={()=>{setMenu(null);remove(c.id)}} className="flex min-h-11 items-center gap-1 text-[#99432f]"><Icon name="trash" size={15}/>حذف</button></div>}
+      </li>)}</ul>
+    </div>
+  </div>
+}
+function AttachmentChip({file,remove}:{file:Attachment;remove?:()=>void}){
+  return <div className="max-w-full overflow-hidden rounded-xl border border-line bg-[#fbfaf7] text-navy">
+    {file.image&&!remove&&<img src={file.url} alt={file.name} onError={e=>{e.currentTarget.hidden=true}} className="h-auto max-h-44 max-w-full object-contain"/>}
+    <div className="flex min-w-0 items-center gap-1">
+      {remove?<span className="flex min-w-0 items-center gap-2 px-2 text-sm"><Icon name="clip" size={16}/><span dir="auto" className="truncate">{file.name}</span></span>:<a href={file.url} download={file.name} className="flex min-h-11 min-w-0 items-center gap-2 px-2 text-sm hover:underline"><Icon name="clip" size={16}/><span dir="auto" className="truncate">{file.name}</span></a>}
+      {remove&&<IconButton icon="close" label={`برداشتن ${file.name}`} onClick={remove}/>}
+    </div>
+  </div>
+}
+type AssistantProps = {
+  name:string; thread?:Conversation; prompt:string; setPrompt:(value:string)=>void; files:Attachment[]; attach:(e:ChangeEvent<HTMLInputElement>)=>void; unattach:(file:Attachment)=>void; send:(question:string)=>void;
+  busy:boolean; usage:Usage; consent:boolean; openConsent:()=>void; openHistory:()=>void; openQuota:()=>void; upgrade:()=>void; history:HistoryProps; copy:(reply:Reply)=>void; issue:string
+}
+function AssistantWorkspace({name,thread,prompt,setPrompt,files,attach,unattach,send,busy,usage,consent,openConsent,openHistory,openQuota,upgrade,history,copy,issue}:AssistantProps){
+  const scroll=useRef<HTMLDivElement>(null)
+  const picker=useRef<HTMLInputElement>(null)
+  const full=usage.used>=usage.limit
+  const turns=thread?.turns??[]
+  const waiting=turns.some(t=>!t.reply)
+  useEffect(()=>{
+    if(scroll.current)scroll.current.scrollTop=turns.length?scroll.current.scrollHeight:0
+  },[thread?.id,turns.length,waiting])
+  const sendable=!full&&!busy&&(!!prompt.trim()||!!files.length)
+  return <div className="grid min-h-0 min-w-0 flex-1 gap-4 min-[1180px]:grid-cols-[minmax(0,1fr)_252px] 2xl:grid-cols-[minmax(0,1fr)_280px]">
+    <section aria-label="فضای گفتگو" className={`${panel} flex min-h-0 min-w-0 flex-col overflow-hidden`}>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b border-line px-3 py-2.5 sm:px-5">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5"><Orb small busy={waiting}/><div className="min-w-0"><h2 className="truncate text-sm font-extrabold">{thread?.title??'همراه مالی'}</h2><p className="text-sm text-muted">پاسخ شبیه‌سازی‌شده</p></div></div>
+        <button onClick={openQuota} className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-1.5 rounded-xl border border-[#eee7d8] bg-[#faf7ee] px-2.5 text-sm font-semibold text-[#705426] hover:bg-[#f2ead8]" aria-label={`سهمیه پلن ${plans[usage.plan].name}، ${f(Math.max(usage.limit-usage.used,0))} پیام باقی‌مانده`}><Icon name="crown" size={16}/><span className="hidden sm:inline">پلن {plans[usage.plan].name} ·</span> {f(Math.max(usage.limit-usage.used,0))} پیام باقی‌مانده</button>
+      </div>
+      <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-7 sm:py-5" tabIndex={0} aria-label="پیام‌ها و پیشنهادهای گفتگو">
+        {!turns.length?<div className="mx-auto flex min-h-full max-w-[660px] flex-col justify-center py-1 sm:py-3">
+          <div className="text-center"><Orb/><p className="mt-3 text-sm font-bold text-[#16695b]">همراه مالی شما</p><h3 className="mt-1 text-[25px] font-extrabold leading-tight sm:text-[32px]">{name?`${name}، از کجا شروع کنیم؟`:'از کجا شروع کنیم؟'}</h3><p className="mt-2 text-sm leading-6 text-muted">سؤالت را بنویس یا برای شروع، یکی از موضوع‌های زیر را انتخاب کن.</p></div>
+          <div className="mt-5 grid gap-2 sm:grid-cols-2">{suggestions.map((s,i)=><button key={s.title} disabled={full||busy} onClick={()=>send(s.title)} className={`group flex min-h-16 min-w-0 items-center gap-2.5 rounded-xl border border-line bg-[#fcfbf8] px-2.5 py-2 text-start hover:border-[#cddfd3] hover:bg-[#f2f7f3] disabled:opacity-65 ${i===4?'sm:col-span-2':''}`}><span className={`grid size-9 shrink-0 place-items-center rounded-[10px] ${i%2?'bg-[#f3e9d7] text-[#785524]':'bg-[#e6f2eb] text-[#17695c]'}`}><Icon name={s.icon} size={17}/></span><span className="min-w-0"><span className="block text-sm font-bold">{s.title}</span><span className="block text-sm text-muted">{s.detail}</span></span><span className="ms-auto text-muted group-hover:text-[#16695b]"><Icon name="arrow" size={16}/></span></button>)}</div>
+        </div>:<div className="mx-auto grid max-w-[730px] gap-5" role="log" aria-label="پیام‌های گفت‌وگو">{turns.map(t=><div key={t.id} className="grid min-w-0 gap-4">
+          <div className="ms-auto grid max-w-[94%] min-w-0 justify-items-end gap-1.5 sm:max-w-[81%]"><span className="px-1 text-sm font-bold text-muted">شما</span><div className="grid w-fit max-w-full gap-2 rounded-2xl rounded-tl-sm bg-navy px-3.5 py-2.5 text-sm leading-7 text-white">{t.question&&<p dir="auto" className="whitespace-pre-wrap [overflow-wrap:anywhere]">{t.question}</p>}{t.files.map(file=><AttachmentChip key={file.url} file={file}/>)}</div></div>
+          <div className="flex min-w-0 items-start gap-2.5"><Orb small busy={!t.reply}/>
+            {t.reply?<div className="min-w-0 flex-1"><p className="mb-1 text-sm font-bold text-muted">همراه مالی</p><article className="rounded-2xl rounded-tr-sm border border-line bg-[#fbfaf7] p-3.5 text-sm leading-7 sm:p-4"><h3 className="mb-1 text-base font-extrabold">{t.reply.title}</h3><p>{t.reply.summary}</p><ol className="mt-2 list-decimal space-y-1 ps-5 marker:font-bold marker:text-[#16695b]">{t.reply.steps.map(step=><li key={step}>{step}</li>)}</ol><p className="mt-3 border-t border-line pt-2 text-sm text-muted">{t.reply.note}</p></article><button onClick={()=>copy(t.reply!)} className={subtle}><Icon name="copy" size={16}/>کپی پاسخ</button></div>:<p role="status" className="flex min-h-10 flex-wrap items-center gap-1.5 text-sm font-semibold text-muted">{[0,1,2].map(i=><span key={i} className="size-1.5 animate-bounce rounded-full bg-emerald motion-reduce:animate-none" style={{animationDelay:`${i*100}ms`}}/>)}<span className="ms-1">در حال آماده‌سازی پاسخ…</span></p>}
+          </div>
+        </div>)}</div>}
+      </div>
+      <div className="shrink-0 border-t border-line bg-white px-3 pt-2.5 pb-2 sm:px-5">
+        {full&&<div className="mb-2 flex flex-wrap items-center justify-between gap-1.5 rounded-xl bg-[#f7efde] px-3 py-1.5 text-sm text-[#705426]"><strong>سهمیه این ماه تمام شده است.</strong><button onClick={upgrade} className="min-h-11 rounded-lg px-2 font-extrabold text-navy hover:bg-white">{usage.plan<3?'ارتقای اشتراک':'مشاهده پلن‌ها'}</button></div>}
+        {issue&&<p role="alert" className="mb-2 rounded-lg bg-[#fff0eb] px-2 py-1.5 text-sm text-[#993a2c]">{issue}</p>}
+        <form className="rounded-2xl border border-[#e4e4db] bg-[#faf9f6] px-2 pt-1.5 pb-1.5 focus-within:border-emerald" onSubmit={e=>{e.preventDefault();if(sendable)send(prompt)}}>
+          {files.length>0&&<div className="mb-2 flex flex-wrap gap-2">{files.map(file=><AttachmentChip key={file.url} file={file} remove={()=>unattach(file)}/>)}</div>}
+          <div className="flex items-end gap-1.5">
+            <input ref={picker} type="file" multiple accept="image/*,.pdf,.csv,.txt,.xlsx,.docx" className="hidden" onChange={attach}/>
+            <button type="button" onClick={()=>picker.current?.click()} disabled={full||busy} aria-label="پیوست فایل یا تصویر" title="پیوست فایل یا تصویر" className={`${square} disabled:opacity-50`}><Icon name="clip" size={19}/></button>
+            <textarea rows={1} value={prompt} maxLength={1800} aria-label="پیام شما" placeholder={full?'برای ارسال پیام، سهمیه باید در دسترس باشد.':'پیام خودت را بنویس…'} dir="auto" readOnly={full} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(sendable)send(prompt)}}} className="min-h-11 w-full min-w-0 resize-none rounded-lg border-0 bg-transparent px-2 py-2.5 text-start text-sm leading-6 placeholder:text-muted focus-visible:outline-emerald"/>
+            <button type="submit" disabled={!sendable} aria-label="ارسال پیام" title="ارسال پیام" className="grid size-11 shrink-0 place-items-center rounded-xl bg-navy text-white hover:bg-[#24384f] disabled:bg-[#e6e8e7] disabled:text-[#566272]"><Icon name="send" size={20}/></button>
+          </div>
+        </form>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2">
+          <button type="button" aria-pressed={consent} onClick={openConsent} className="flex min-h-11 items-center gap-1 rounded-lg px-1 text-sm font-semibold text-[#16695b] hover:bg-[#edf5f1]"><Icon name={consent?'check':'lock'} size={16}/>{consent?'اطلاعات مالی متصل است':'اتصال اطلاعات مالی'}</button>
+          <p className="hidden text-sm text-muted sm:block">نسخه آزمایشی · بدون ارسال داده</p>
+          <button type="button" onClick={openHistory} className="flex min-h-11 items-center gap-1 rounded-lg px-1 text-sm font-semibold text-muted hover:bg-ivory min-[1180px]:hidden"><Icon name="chat" size={16}/>تاریخچه</button>
+        </div>
+      </div>
+    </section>
+    <aside aria-label="تاریخچه و سهمیه" className={`${panel} hidden min-h-0 min-w-0 flex-col gap-4 p-3.5 min-[1180px]:flex`}>
+      <ChatHistory {...history}/>
+      <div className="shrink-0"><UsageCard usage={usage} settings={openQuota} upgrade={upgrade}/></div>
+    </aside>
+  </div>
+}
+
+function PlanWorkspace({active,quotas,select,phone,market,chat,quota}:{active:number;quotas:number[];select:(i:number)=>void;phone:()=>void;market:()=>void;chat:()=>void;quota:()=>void}){
+  const rows=[{label:'پیام دستیار در ماه',values:quotas.map(q=>`${f(q)} پیام`)},...comparison,{label:'رزرو منتور مالی',values:['مشاهده و خرید جداگانه','پرداخت جداگانه','تعرفه ترجیحی','۲۰ ساعت اعتبار ماهانه']},{label:'ثبت و پیگیری تیکت',values:plans.map(()=>'رایگان')}]
+  const materials=['from-[#fff] via-[#efeee9] to-[#dadbd5]','from-[#f4d7be] via-[#c58c62] to-[#94603e]','from-[#f5fbff] via-[#bac7d3] to-[#8898ad]','from-[#fff0c4] via-[#d8b675] to-[#a77c3d]']
+  return <div className="grid gap-5">
+    <section className="grid gap-3 rounded-[20px] bg-navy p-4 text-white sm:flex sm:items-center sm:justify-between sm:px-5"><div><p className="mb-1 text-sm font-bold text-[#efd09a]">پلن فعال · {plans[active].name}</p><h2 className="text-lg font-extrabold">یک مسیر، چهار سطح دسترسی</h2><p className="mt-1 text-sm text-[#d6dfe8]">از دستیار روزمره تا تحلیل اختصاصی بازار؛ تغییر پلن در این نسخه آزمایشی است.</p></div><div className="flex flex-wrap gap-2"><Button kind="gold" onClick={chat}><Icon name="spark" size={16}/> ورود به دستیار</Button><Button kind="light" onClick={phone}><Icon name="phone" size={17}/> پیش‌نمایش موبایل</Button></div></section>
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{plans.map((p,i)=><section key={p.name} className={`${panel} ${lift} flex min-w-0 flex-col p-3.5`}>
+      <div className={`relative isolate mb-4 flex min-h-29 flex-col justify-between overflow-hidden rounded-2xl border border-white/65 bg-linear-to-br p-3 text-navy shadow-metal ${materials[i]}`}>
+        <div aria-hidden className="pointer-events-none absolute -left-8 -bottom-12 -z-10 size-41 rotate-[-25deg] rounded-full border border-white/60 ring-8 ring-white/20 before:absolute before:inset-3 before:rounded-full before:border before:border-white/45"/>
+        <div className="flex items-center justify-between gap-2"><span className="grid size-10 place-items-center rounded-xl border border-white/60 bg-white/65 shadow-raised"><Icon name={['grid','layers','spark','crown'][i]}/></span>{i===active&&<span className="rounded-full bg-[#e7f3ed] px-2 py-1 text-xs font-bold text-[#16695b]">پلن فعال</span>}</div><h2 className="mt-2 text-xl font-extrabold">{p.name}</h2>
+      </div><p className="mb-3 text-sm"><strong className="text-[21px] tabular-nums">{f(p.price)}</strong> تومان / ماه</p><p className="mb-3 flex flex-wrap items-center gap-1.5 rounded-xl bg-[#f6f3eb] p-2.5 text-sm font-bold text-[#6d5228]"><Icon name="spark" size={16}/> {f(quotas[i])} پیام در ماه · {p.level}</p><ul className="mb-4 grid flex-1 content-start gap-2.5 border-t border-line pt-3 text-sm">{p.features.map(feature=><li className="flex items-start gap-2" key={feature}><span className="text-[#16695b]"><Icon name="check" size={16}/></span>{feature}</li>)}</ul>{active===i?<div className="grid min-h-11 place-items-center rounded-xl bg-[#e7f3ed] text-sm font-bold text-[#16695b]">پلن فعلی شما</div>:<Button kind={i===3?'gold':'primary'} onClick={()=>select(i)}>انتخاب {p.name}</Button>}</section>)}</div>
+    <section className={`${panel} min-w-0 p-4 sm:p-5`}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-extrabold">مقایسه امکانات پلن‌ها</h2><p className="mt-1 text-sm text-muted">اپ، همگام‌سازی و پایش بازار در این نمونه سرویس واقعی نیستند.</p></div><button className={subtle} onClick={quota}>تنظیم سهمیه آزمایشی</button></div>
+      <table className="hidden w-full table-fixed border-collapse text-right text-sm min-[900px]:table"><thead className="bg-[#f7f5ef]"><tr><th scope="col" className="w-[24%] px-3 py-3">امکانات</th>{plans.map((p,i)=><th key={p.name} scope="col" className={`px-3 py-3 ${i===active?'bg-[#e7f3ed] text-[#16695b]':''}`}>{p.name}{i===active?' · فعال':''}</th>)}</tr></thead><tbody>{rows.map(row=><tr key={row.label} className="border-b border-line"><th scope="row" className="px-3 py-3 font-bold">{row.label}</th>{row.values.map((v,i)=><td key={i} className={`break-words px-3 py-3 ${i===active?'bg-[#f0f7f2] text-[#16695b]':'text-muted'}`}>{v}</td>)}</tr>)}</tbody></table>
+      <div className="grid gap-3 min-[900px]:hidden">{rows.map(row=><section key={row.label} className="rounded-xl border border-line bg-[#fbfaf7] p-3"><h3 className="mb-2 text-sm font-extrabold">{row.label}</h3><dl className="grid grid-cols-2 gap-2">{row.values.map((v,i)=><div key={i} className={`min-w-0 rounded-lg p-2 text-sm ${i===active?'bg-[#e7f3ed] text-[#16695b]':'bg-white text-muted'}`}><dt className="font-bold">{plans[i].name}</dt><dd>{v}</dd></div>)}</dl></section>)}</div>
+      <button onClick={market} className={`${subtle} mt-3`}>دیدن پوشش بازارها <Icon name="arrow" size={16}/></button>
+    </section>
+  </div>
+}
+
+function MarketWorkspace({plan,filter,setFilter,interest,article,alerts,upgrade}:{plan:number;filter:'all'|Topic;setFilter:(v:'all'|Topic)=>void;interest:Topic[];article:(story:Story)=>void;alerts:()=>void;upgrade:()=>void}){
+  const filtered=stories.filter(s=>filter==='all'||s.topic===filter)
+  const marketRows=[['طلا و فلزات','۱٫۲٪','up'],['بازار ارز','۰٫۴٪','up'],['بورس و سهام','۰٫۶٪','down'],['رمزارزها','۱٫۸٪','down'],['اقتصاد کلان','۳٫۱٪','level']]
+  return <div className="grid gap-4">
+    <section className="rounded-[20px] border border-[#23384b] bg-[linear-gradient(120deg,#101c2c,#1d3d45)] px-4 py-4 text-white sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="flex items-center gap-2 text-sm font-bold text-[#f2d29b]"><Icon name="globe" size={16}/> نبض بازار · سناریوی آموزشی</p><h2 className="mt-1 text-xl font-extrabold">پنج بازار، یک نمای منسجم</h2><p className="mt-1 text-sm text-[#e0e8ec]">شاخص‌ها و تیترها نمونه‌اند و به منبع زنده متصل نیستند.</p></div><Button kind="gold" onClick={alerts}><Icon name="bell" size={17}/> هشدارهای بازار</Button></div>
+      <div className="mt-4 grid gap-2 min-[430px]:grid-cols-2 xl:grid-cols-5">{marketRows.map(([label,value,direction])=><div key={label} className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl border border-white/15 bg-[#273c4a] px-3 py-2 text-sm"><span>{label}</span><strong className={direction==='up'?'text-[#adedd5]':direction==='down'?'text-[#ffd1c6]':'text-[#ffe3ad]'}>{value} {direction==='up'?'↑':direction==='down'?'↓':'تورم نمونه'}</strong></div>)}</div>
+    </section>
+    <section aria-label="خبرهای بازار" className={`${panel} p-4 sm:p-5`}><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-extrabold">خبر و تحلیل بازارها</h2><p className="mt-1 text-sm text-muted">{['اخبار منتخب','اخبار منتخب و مرور روزانه','اخبار تخصصی، تحلیل و هشدار هوشمند','تحلیل اختصاصی و پایش آزمایشی'][plan]} · پلن {plans[plan].name}</p></div>{plan<2&&<button onClick={upgrade} className={subtle}>مقایسه دسترسی پلن‌ها <Icon name="arrow" size={16}/></button>}</div>
+      <div role="group" aria-label="دسته خبرها" className="mb-4 flex flex-wrap gap-2">
+        {[{id:'all' as const,short:'همه بازارها',icon:'grid',name:'همه بازارها'},...topics].map(t=><button key={t.id} aria-label={t.name} onClick={()=>setFilter(t.id)} aria-pressed={filter===t.id} className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm font-semibold ${filter===t.id?'border-navy bg-navy text-white':'border-line bg-[#faf9f6] text-navy hover:bg-ivory'}`}><Icon name={t.icon} size={16}/>{t.short}</button>)}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{filtered.map(s=>{const topic=topics.find(t=>t.id===s.topic)!;const locked=s.tier>plan;return <article key={s.id} className="flex min-w-0 flex-col rounded-2xl border border-line bg-[#fcfbf8] p-3.5"><div className="flex min-w-0 flex-wrap items-center gap-2"><span className={`grid size-9 shrink-0 place-items-center rounded-xl ${topic.color}`}><Icon name={topic.icon} size={17}/></span><span className="text-sm font-bold text-muted">{topic.short}</span><span className="ms-auto rounded-full bg-ivory px-2 py-1 text-xs font-bold text-muted">{locked?`پلن ${plans[s.tier].name}`:interest.includes(s.topic)&&plan===3?'دنبال‌شده':['منتخب','مرور روزانه','تخصصی'][s.tier]}</span></div><h3 className="mt-3 text-base font-extrabold">{s.title}</h3><p className="mt-1 flex-1 text-sm leading-7 text-muted">{s.summary}</p><button onClick={()=>locked?upgrade():article(s)} className={`${subtle} mt-1 self-start`}>{locked?'مشاهده پلن‌ها':'مطالعه خبر'} <Icon name={locked?'lock':'arrow'} size={16}/></button></article>})}</div>
+    </section>
+  </div>
+}
+export default function App(){
+  const [page,setPage]=useState<Page>(readPage), [drawer,setDrawer]=useState(false)
+  const [quiet,setQuiet]=useState(()=>{try{return localStorage.getItem('m4m-motion')==='reduced'}catch{return false}})
+  const toggleQuiet=()=>{const next=!quiet;setQuiet(next);try{localStorage.setItem('m4m-motion',next?'reduced':'system')}catch{/* Preference still works in this session. */}}
+  const [overlay,setOverlay]=useState<Overlay|null>(null), [error,setError]=useState(''), [toast,setToast]=useState('')
+  const [tx,setTx]=useState(seed), [goals,setGoals]=useState(initialGoals), [assets,setAssets]=useState(initialAssets), [debts,setDebts]=useState(initialDebts)
+  const [limits,setLimits]=useState([15e6,8e6,6e6,5e6,3e6]), [range,setRange]=useState(6)
+  const [account,setAccount]=useState<Account|null>(null),[accounts,setAccounts]=useState<Account[]>([demo])
+  const [savedPlan,setPlan]=useState(0), [unread,setUnread]=useState(true)
+  const plan=account?savedPlan:0
+  const [bookings,setBookings]=useState(sampleBookings),[mentorThreads,setMentorThreads]=useState<Record<number,Message[]>>({}),[tickets,setTickets]=useState<Ticket[]>([])
+  const name=account?.name.split(' ')[0]??''
+  const owner=useRef(demo.phone)
+  const afterAuth=useRef<(()=>void)|null>(null)
+  const [query,setQuery]=useState(''), [filter,setFilter]=useState('all'), [catFilter,setCatFilter]=useState('all'), [txType,setTxType]=useState<Tx['type']>('out')
+  const [completed,setCompleted]=useState([1,0,0]), [prompt,setPrompt]=useState('')
+  const [conversations,setConversations]=useState<Conversation[]>(examples), [activeChat,setActiveChat]=useState<string|null>(null)
+  const [pending,setPending]=useState<{chat:string;turn:string;reply:Reply}|null>(null)
+  const [files,setFiles]=useState<Attachment[]>([]), [chatIssue,setChatIssue]=useState(''), [consent,setConsent]=useState(false)
+  const [quotas,setQuotas]=useState(()=>plans.map(p=>p.quota)), [clock,setClock]=useState(()=>new Date())
+  const [meter,setMeter]=useState({period:monthKey(now),used:0})
+  const [marketFilter,setMarketFilter]=useState<'all'|Topic>('all'), [interests,setInterests]=useState<Topic[]>([])
+  const [alertsEnabled,setAlertsEnabled]=useState(false), [phoneConnected,setPhoneConnected]=useState(false), [lastSync,setLastSync]=useState<Date|null>(null)
+  const heading=useRef<HTMLHeadingElement>(null)
+  useEffect(()=>{const sync=()=>{setPage(readPage());setDrawer(false);window.scrollTo(0,0);requestAnimationFrame(()=>heading.current?.focus())};window.addEventListener('hashchange',sync);return()=>window.removeEventListener('hashchange',sync)},[])
+  useEffect(()=>{if(!toast)return;const id=window.setTimeout(()=>setToast(''),4000);return()=>window.clearTimeout(id)},[toast])
+  useEffect(()=>{const timer=window.setInterval(()=>setClock(new Date()),15000);return()=>window.clearInterval(timer)},[])
+  useEffect(()=>{
+    if(!pending)return
+    const timer=window.setTimeout(()=>{
+      setConversations(list=>list.map(c=>c.id===pending.chat?{...c,turns:c.turns.map(t=>t.id===pending.turn?{...t,reply:pending.reply}:t)}:c))
+      setPending(null)
+    },1050)
+    return()=>window.clearTimeout(timer)
+  },[pending])
+  const navigate=(next:Page)=>{setDrawer(false);if(page!==next)window.location.hash=next;else window.scrollTo(0,0)}
+  const requireAccount=(action:()=>void)=>{if(account){action();return}afterAuth.current=action;setDrawer(false);setOverlay({kind:'gate'})}
+  const go=(next:Page)=>restricted.includes(next)?requireAccount(()=>navigate(next)):navigate(next)
+  const show=(value:Overlay)=>{setError('');if(value.kind==='tx')setTxType('out');if(value.kind==='notice')setUnread(false);setOverlay(value)}
+  const open=(value:Overlay)=>['tx','goal','asset','plan'].includes(value.kind)?requireAccount(()=>show(value)):show(value)
+  const close=()=>{setOverlay(null);setError('')}
+  const dismiss=()=>{afterAuth.current=null;close()}
+  const locked=!account&&restricted.includes(page)
+  useEffect(()=>{if(locked){afterAuth.current=null;setOverlay({kind:'gate'})}},[locked,page])
+  function saveAccount(a:Account,oldPhone=a.phone){setAccounts(list=>list.some(x=>x.phone===oldPhone)?list.map(x=>x.phone===oldPhone?a:x):[...list,a])}
+  function finishAuth(a:Account){
+    saveAccount(a)
+    if(owner.current!==a.phone){
+      const isSample=a.phone===demo.phone
+      setPlan(0);setTx(isSample?seed:[]);setGoals(isSample?initialGoals:[]);setAssets(isSample?initialAssets:[]);setDebts(isSample?initialDebts:[])
+      setLimits([15e6,8e6,6e6,5e6,3e6]);setCompleted(isSample?[1,0,0]:[0,0,0]);setConversations(isSample?examples:[]);setActiveChat(null);setPending(null);setPrompt('');setFiles([])
+      setMeter({period:monthKey(new Date()),used:0});setQuotas(plans.map(p=>p.quota));setBookings(isSample?sampleBookings():[]);setMentorThreads({});setTickets([])
+      setInterests([]);setAlertsEnabled(false);setPhoneConnected(false);setLastSync(null)
+    }
+    owner.current=a.phone;setAccount(a);setConsent(false);close();setToast('به حساب آزمایشی وارد شدید.')
+    const next=afterAuth.current;afterAuth.current=null;next?.()
+  }
+  const success=(message:string)=>{close();setToast(message)}
+  const current=account?tx.filter(t=>monthKey(t.date)===monthKey(now)):[]
+  const income=sum(current,'in'), expense=sum(current,'out'), savings=income-expense
+  const portfolio=assets.reduce((a,x)=>a+x.value,0), debt=debts.reduce((a,x)=>a+x.value,0)
+  const totalLimits=limits.reduce((a,x)=>a+x,0)
+  const thread=conversations.find(c=>c.id===activeChat)
+  const usage:Usage={used:meter.period===monthKey(clock)?meter.used:0,limit:quotas[plan],plan,reset:quotaReset(clock)}
+  const selectedStory=overlay?.kind==='article'?stories.find(s=>s.id===overlay.id):undefined
+  const marketNotices=alertsEnabled&&plan>=2?stories.filter(s=>s.tier===0&&(plan!==3||!interests.length||interests.includes(s.topic))).slice(0,3):[]
+  const moment=new Intl.DateTimeFormat('fa-IR',{dateStyle:'full'}).format(now)
+  const previous=tx.filter(t=>monthKey(t.date)===monthKey(months[4]))
+  const trend=(current:number,prior:number)=>prior?`${f(Math.round(Math.abs((current-prior)/prior*100)))}٪ ${current>=prior?'افزایش':'کاهش'}`:'بدون مبنای مقایسه'
+  const stats=[
+    {label:'ارزش کل دارایی',value:portfolio,note:`${f(assets.length)} دارایی در سبد`,icon:'layers',color:'bg-[#f5ecdb] text-[#785524]'},
+    {label:'درآمد این ماه',value:income,note:trend(income,sum(previous,'in')),icon:'in',color:'bg-[#e7f3ed] text-[#16695b]'},
+    {label:'هزینه این ماه',value:expense,note:trend(expense,sum(previous,'out')),icon:'out',color:'bg-[#f8eee5] text-[#845031]'},
+    {label:'پس‌انداز این ماه',value:savings,note:income?`${f(Math.round(savings/income*100))}٪ از درآمد`:'خالص جریان نقدی',icon:'safe',color:'bg-[#e8eef5] text-[#344f70]'},
+  ]
+  const filtered=tx.filter(t=>(filter==='all'||t.type===filter)&&(catFilter==='all'||t.cat===catFilter)&&`${t.title} ${t.cat}`.includes(query.trim()))
+  const addTx=(title:string,cat:string,amount:number,type:Tx['type'])=>setTx(rows=>[{id:Date.now(),title,cat,amount,type,date:new Date()},...rows])
+  const amountField=(label:string,initial?:number)=><Field label={label}><input name="amount" className={input} inputMode="numeric" placeholder="مثلاً ۱٬۰۰۰٬۰۰۰" defaultValue={initial===undefined?'':f(initial)} autoComplete="off"/></Field>
+  const titleField=(label:string)=><Field label={label}><input name="title" className={input} placeholder={label} maxLength={65} autoComplete="off"/></Field>
+  function submit(e:FormEvent<HTMLFormElement>){
+    e.preventDefault()
+    if(!overlay)return
+    const form=new FormData(e.currentTarget)
+    const text=(key:string)=>String(form.get(key)??'').trim()
+    const amount=parseAmount(text('amount')), title=text('title')
+    if(!Number.isSafeInteger(amount)||amount<=0||amount>999_999_999_999){setError('یک مبلغ مثبت و معتبر به تومان وارد کنید.');return}
+    if((overlay.kind==='tx'||overlay.kind==='goal'||overlay.kind==='asset')&&!title){setError('عنوان را وارد کنید.');return}
+    switch(overlay.kind){
+      case 'tx':addTx(title,text('category'),amount,txType);success('تراکنش با موفقیت ثبت شد.');break
+      case 'goal':setGoals(list=>[...list,{title,target:amount,saved:0,icon:'target'}]);success('هدف مالی اضافه شد.');break
+      case 'asset':setAssets(list=>[...list,{title,value:amount}]);success('دارایی به سبد اضافه شد.');break
+      case 'limit':{const i=overlay.index;setLimits(list=>list.map((x,j)=>j===i?amount:x));success('سقف بودجه به‌روزرسانی شد.');break}
+      case 'contribute':{const i=overlay.index,g=goals[i];if(amount>g.target-g.saved){setError('مبلغ از مانده هدف بیشتر است.');return}setGoals(list=>list.map((x,j)=>j===i?{...x,saved:x.saved+amount}:x));success('پیشرفت هدف به‌روزرسانی شد.');break}
+      case 'pay':{const i=overlay.index,d=debts[i];if(amount>d.value){setError('مبلغ از مانده بدهی بیشتر است.');return}setDebts(list=>list.map((x,j)=>j===i?{...x,value:x.value-amount}:x));addTx(`بازپرداخت ${d.title}`,'سایر',amount,'out');success('بازپرداخت ثبت شد.');break}
+    }
+  }
+  function ask(question:string){
+    const text=question.trim(), at=new Date(), period=monthKey(at)
+    const used=meter.period===period?meter.used:0
+    setClock(at)
+    if(used>=quotas[plan]||pending||(!text&&!files.length))return
+    const largest=consent?cats.map(title=>({title,value:sum(current.filter(t=>t.cat===title),'out')})).sort((a,b)=>b.value-a.value)[0]:undefined
+    const goal=consent?goals.find(g=>g.saved<g.target):undefined
+    const snapshot=consent?{income,expense,debt,largest,assets,goal:goal?{title:goal.title,remaining:goal.target-goal.saved}:undefined}:null
+    const turn:Turn={id:makeId(),question:text,files}
+    const id=thread?.id??makeId()
+    const reply=makeReply(text,snapshot,plan,files.length>0,thread?.turns.at(-1)?.question)
+    setConversations(list=>{
+      const c=list.find(v=>v.id===id)
+      return [{id,title:c?.title??(text.slice(0,53)||'گفت‌وگو درباره پیوست'),turns:[...(c?.turns??[]),turn],saved:at},...list.filter(v=>v.id!==id)]
+    })
+    setActiveChat(id);setPrompt('');setFiles([]);setChatIssue('')
+    setMeter({period,used:used+1})
+    setPending({chat:id,turn:turn.id,reply})
+  }
+  function attach(e:ChangeEvent<HTMLInputElement>){
+    const incoming=Array.from(e.target.files??[])
+    e.target.value=''
+    let invalid=false, overflow=false
+    const next=[...files]
+    for(const file of incoming){
+      if(next.length>=3){overflow=true;break}
+      const image=/^image\/(png|jpeg|gif|webp|avif|bmp|svg\+xml)$/.test(file.type)||/\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i.test(file.name)
+      if(file.size>10*1024*1024||(!image&&!/\.(pdf|csv|txt|xlsx|docx)$/i.test(file.name))){invalid=true;continue}
+      next.push({name:file.name,image,url:URL.createObjectURL(file)})
+    }
+    setFiles(next)
+    setChatIssue(invalid?'فرمت پشتیبانی نمی‌شود یا حجم فایل از ۱۰ مگابایت بیشتر است.':overflow?'حداکثر ۳ پیوست در هر پیام مجاز است.':'')
+  }
+  const unattach=(file:Attachment)=>{URL.revokeObjectURL(file.url);setFiles(list=>list.filter(item=>item.url!==file.url));setChatIssue('')}
+  function chooseChat(id:string|null){
+    if(id!==activeChat){files.forEach(file=>URL.revokeObjectURL(file.url));setFiles([]);setPrompt('');setChatIssue('')}
+    setActiveChat(id);close()
+  }
+  const history:HistoryProps={conversations,activeId:activeChat,choose:chooseChat,start:()=>chooseChat(null),rename:id=>open({kind:'rename',id}),remove:id=>open({kind:'deleteChat',id})}
+  async function copyReply(reply:Reply){
+    const text=[reply.title,reply.summary,...reply.steps.map((step,i)=>`${f(i+1)}. ${step}`),reply.note].join('\n')
+    try{await navigator.clipboard.writeText(text);setToast('پاسخ کپی شد.')}catch{open({kind:'copyReply',text})}
+  }
+  const quotaOptions=()=>open({kind:'quota'})
+  const pageName=nav.find(n=>n[0]===page)![1]
+  const sectionLink=(label:string,to:Page)=><button onClick={()=>go(to)} className={subtle}>{label}<Icon name="arrow" size={16}/></button>
+  const navItem=([id,label,icon]:typeof nav[number])=><a key={id} href={`#${id}`} onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();go(id)}}} aria-current={page===id?'page':undefined} className={`relative flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold ${page===id?'bg-[#243347] text-[#f5d296] before:absolute before:inset-y-2.5 before:right-0 before:w-[3px] before:rounded-full before:bg-gold':'text-[#d6dfe8] hover:bg-[#1d2c3f]'}`}><Icon name={icon} size={19}/>{label}{id==='assistant'&&<span className="ms-auto rounded-md bg-[#35404b] px-1.5 py-0.5 text-xs text-[#f2d4a0]">AI</span>}</a>
+  const overlayTitle=overlay ? {
+    tx:'ثبت تراکنش جدید',goal:'هدف مالی جدید',asset:'افزودن دارایی',gate:'ورود به هم‌مسیر مالی',notice:'اعلان‌ها',system:'سیستم طراحی',
+    history:'تاریخچه گفت‌وگو',consent:'اجازه استفاده از داده‌های مالی',quota:'سهمیه دستیار مالی',phone:'پیش‌نمایش موبایل',alerts:'هشدارهای بازار',
+    rename:'تغییر نام گفت‌وگو',deleteChat:'حذف گفت‌وگو',copyReply:'کپی پاسخ',article:'جزئیات خبر و تحلیل',
+    contribute:'به‌روزرسانی پس‌انداز هدف',pay:'ثبت بازپرداخت',course:'درس‌های دوره',plan:'تأیید تغییر پلن',limit:'ویرایش سقف بودجه',auth:'حساب آزمایشی'
+  }[overlay.kind]:''
+
+  return <div data-motion={quiet?'reduced':undefined} className="min-h-dvh bg-[radial-gradient(ellipse_at_top_left,#e1ebe6_0%,transparent_48%),linear-gradient(160deg,#fcfaf5_0%,#f4f2ed_55%)]">
+    {drawer&&<button aria-label="بستن منو" className="fixed inset-0 z-30 bg-navy/55 lg:hidden" onClick={()=>setDrawer(false)}/>}
+    <aside aria-label="منوی اصلی" className={`${drawer?'flex':'hidden'} fixed inset-y-0 right-0 z-40 w-[246px] max-w-[88vw] flex-col overflow-auto border-l border-[#33444c] bg-navy bg-[radial-gradient(ellipse_at_top_right,#253e49_0%,transparent_42%),linear-gradient(155deg,#101c2c,#132537_74%,#101c2c)] px-4 py-6 shadow-[-10px_0_32px_-23px_#101c2c99] lg:flex`}>
+      <div className="flex items-center justify-between px-2"><Brand/><button aria-label="بستن منو" onClick={()=>setDrawer(false)} className="grid size-11 place-items-center text-white lg:hidden"><Icon name="close"/></button></div>
+      <nav className="mt-8 flex flex-1 flex-col gap-1">
+        <p className="mb-1 px-3 text-sm font-medium text-[#aebcc9]">فضای مالی من</p>
+        {nav.slice(0,5).map(navItem)}
+        <p className="mt-5 mb-1 px-3 text-sm font-medium text-[#aebcc9]">رشد و یادگیری</p>
+        {nav.slice(5).map(navItem)}
+      </nav>
+      <div className="mt-7 rounded-2xl border border-[#555349] bg-linear-to-br from-[#293b49] to-[#162635] p-3.5 shadow-[inset_0_1px_0_#ffffff24,0_8px_18px_#0b142150]">
+        <div className="flex items-center gap-2 text-sm font-bold text-[#efd09a]"><Icon name="crown" size={18}/> پلن {plans[plan].name}</div>
+        <p className="mt-2 text-sm leading-6 text-[#d6dfe8]">برای قدم بعدی آماده‌ای؟</p>
+        <button onClick={()=>go('plans')} className="mt-2 flex min-h-11 w-full items-center justify-between rounded-lg bg-[#304054] px-3 text-sm font-semibold text-white hover:bg-[#405069]">مشاهده پلن‌ها <Icon name="arrow" size={16}/></button>
+      </div>
+      <button onClick={()=>go('account')} className="mt-4 flex min-h-12 w-full items-center gap-2.5 rounded-xl px-1.5 text-start text-white hover:bg-[#243347]">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#314455] text-sm font-bold text-[#ffe0a8]">{name.slice(0,1)||'م'}</span><span className="min-w-0"><b className="block truncate text-sm">{name||'مهمان'}</b><span className="text-sm text-[#bdc9d5]">حساب آزمایشی</span></span><span className="ms-auto"><Icon name="down" size={15}/></span>
+      </button>
+    </aside>
+
+    <div className="lg:mr-[246px]">
+      <header className="border-b border-[#e5e1d8] bg-white/65 shadow-[0_2px_12px_#101c2c06] sm:backdrop-blur-[6px]">
+        <div className="mx-auto flex min-h-[67px] max-w-[1550px] items-center gap-3 px-4 sm:px-7 xl:px-8">
+          <button aria-label="باز کردن منو" aria-expanded={drawer} onClick={()=>setDrawer(true)} className="grid size-11 place-items-center rounded-xl border border-line bg-white lg:hidden"><Icon name="menu"/></button>
+          <div aria-label="مسیر صفحه" className="flex min-w-0 items-center gap-2 text-sm"><span className="hidden text-muted sm:inline">فضای مالی من</span><span className="hidden text-muted sm:inline"><Icon name="left" size={15}/></span><strong className="truncate">{pageName}</strong></div>
+          <div className="ms-auto flex shrink-0 items-center gap-2 sm:gap-3">
+            <span className="hidden items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm text-muted md:flex"><Icon name="calendar" size={17}/>{moment}</span>
+            <button aria-label={unread?'اعلان‌ها، یک مورد خوانده‌نشده':'اعلان‌ها'} onClick={()=>open({kind:'notice'})} className="relative grid size-11 place-items-center rounded-xl border border-line bg-white hover:bg-ivory"><Icon name="bell" size={19}/>{unread&&<span className="absolute left-2.5 top-2.5 size-[7px] rounded-full bg-gold ring-2 ring-white"/>}</button>
+            <button aria-label={account?'پروفایل و تنظیمات':'ورود و ثبت‌نام'} onClick={()=>go('account')} className="grid size-11 place-items-center rounded-xl border border-[#e9ddc7] bg-[#f3e9d5] font-extrabold text-[#665026]">{name.slice(0,1)||'م'}</button>
+          </div>
+        </div>
+      </header>
+
+      <main className={`mx-auto max-w-[1550px] px-4 sm:px-7 xl:px-8 ${page==='assistant'?'flex h-[calc(100dvh-68px)] min-h-[305px] flex-col gap-3 pt-3 pb-3 sm:gap-4 sm:pt-5':'pt-5 pb-8'}`}>
+        {locked?<section className={`${panel} p-5`}><h1 tabIndex={-1} ref={heading} className="text-2xl font-extrabold">{pageName}</h1><p className="my-3 text-sm text-muted">برای استفاده از این قابلیت، ابتدا وارد حساب کاربری خود شوید یا ثبت‌نام کنید.</p><Button onClick={()=>open({kind:'gate'})}>ورود یا ثبت‌نام</Button></section>:page==='assistant'?<>
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5"><div><h1 ref={heading} tabIndex={-1} className="text-[23px] font-extrabold sm:text-[28px]">دستیار هوشمند مالی</h1><p className="hidden text-sm text-muted sm:block">{sections.assistant}</p></div><div className="flex items-center gap-2 min-[1180px]:hidden"><button onClick={history.start} className={subtle}><Icon name="plus" size={17}/>گفت‌وگوی جدید</button></div></div>
+          <AssistantWorkspace name={name} thread={thread} prompt={prompt} setPrompt={setPrompt} files={files} attach={attach} unattach={unattach} send={ask} busy={!!pending} usage={usage} consent={consent} openConsent={()=>open({kind:'consent'})} openHistory={()=>open({kind:'history'})} openQuota={quotaOptions} upgrade={()=>go('plans')} history={history} copy={copyReply} issue={chatIssue}/>
+        </>:page==='dashboard'?<>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div><h1 tabIndex={-1} ref={heading} className="text-[25px] font-extrabold tracking-tight sm:text-[28px]">داشبورد مالی</h1><p className="mt-0.5 text-sm text-muted">{sections.dashboard}</p></div>
+            <span className="hidden items-center gap-2 rounded-full border border-[#e1e4db] bg-[#fafaf6] px-3 py-1.5 text-xs font-semibold text-[#496357] sm:flex"><i className="size-2 rounded-full bg-emerald"/>نمای کلی حساب</span>
+          </div>
+          <section className="relative isolate flex min-h-[268px] items-center overflow-hidden rounded-[25px] border border-[#37565d] bg-[radial-gradient(ellipse_at_18%_65%,#245049_0%,transparent_52%),linear-gradient(115deg,#142f42,#101c2c_66%)] px-5 py-6 text-white shadow-[inset_0_1px_0_#ffffff2b,0_14px_28px_-14px_#101c2c70] sm:min-h-[310px] sm:px-8">
+            <WealthArt/>
+            <div className="pointer-events-none absolute inset-0 -z-0 bg-linear-to-l from-navy/70 via-transparent to-transparent sm:hidden"/>
+            <div className="relative z-10 max-w-md min-w-0 motion-safe:animate-reveal">
+              <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#c6a15b]/55 bg-[#243547] px-3 py-1.5 text-xs font-bold text-[#f4d398]"><Icon name="spark" size={14}/> مرکز فرمان مالی</p>
+              <h2 className="text-[28px] leading-tight font-extrabold sm:text-[36px]">{name?`${name}، خوش اومدی!`:'آیندهٔ مالی‌ات را روشن ببین'}</h2>
+              {account?<div className="mt-3"><p className="text-sm text-[#e6c98e]">دارایی خالص · پس از کسر بدهی</p><b key={portfolio-debt} className="inline-block break-all text-[28px] leading-tight font-extrabold tabular-nums motion-safe:animate-reveal sm:text-[40px]">{f(portfolio-debt)}</b> <span className="text-sm text-[#e0e8ec]">تومان</span></div>:<p className="mt-3 max-w-[370px] text-sm leading-7 text-[#e0e8ec]">از ثبت یک تراکنش تا مدیریت سبد دارایی؛ همه در یک فضای مالی.</p>}
+              <div className="mt-4 flex flex-wrap gap-2"><Button kind="gold" onClick={()=>account?open({kind:'tx'}):show({kind:'auth',mode:'login'})}><Icon name={account?'plus':'arrow'} size={18}/> {account?'ثبت تراکنش':'ورود به فضای مالی'}</Button><button className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#697786] bg-[#243547] px-3 text-sm font-bold text-white hover:bg-[#31475c] ${lift}`} onClick={()=>go('assistant')}><Icon name="spark" size={17}/> گفت‌وگو با دستیار</button></div>
+            </div>
+          </section>
+          {account?<><div className="mt-4 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
+            {stats.map((s,i)=><section key={s.label} className={`${panel} ${lift} min-w-0 px-4 py-3.5 motion-safe:animate-reveal`} style={{animationDelay:`${i*35}ms`}}><div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold text-muted">{s.label}</h2><span className={`grid size-9 shrink-0 place-items-center rounded-[11px] shadow-metal ${s.color}`}><Icon name={s.icon} size={19}/></span></div><div className="mt-1 flex flex-wrap items-baseline gap-x-1.5"><strong key={s.value} className="break-all text-[22px] leading-relaxed font-extrabold tracking-tight tabular-nums motion-safe:animate-reveal">{f(s.value)}</strong><span className="text-sm text-muted">تومان</span></div><div className={`mt-0.5 flex flex-wrap items-center gap-1 text-sm ${i===1||i===3?'text-[#16695b]':'text-muted'}`}>{i===1&&<Icon name="chart" size={14}/>}<span>{s.note}</span>{(i===1||i===2)&&<span className="text-muted">نسبت به ماه قبل</span>}</div></section>)}
+          </div>
+          <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.66fr)_minmax(0,1fr)]">
+            <FlowChart tx={tx} range={range} setRange={setRange}/><Expenses rows={current}/>
+          </div>
+          <div className="mt-4 grid gap-4 xl:grid-cols-2">
+            <section className={`${panel} min-w-0 p-5`}><h2 className="font-extrabold">روند پس‌انداز ثبت‌شده</h2><p className="mb-3 mt-1 text-sm text-muted">مجموع درآمد منهای هزینه، از ابتدای بازهٔ سه‌ماهه</p><Trend label="پس‌انداز تجمعی" points={months.slice(-3).map((d,i,days)=>{const rows=tx.filter(t=>days.slice(0,i+1).some(v=>monthKey(v)===monthKey(t.date)));return {label:monthLabel(d),value:sum(rows,'in')-sum(rows,'out')}})}/></section>
+            <section className={`${panel} min-w-0 p-5`}><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-extrabold">ترکیب سبد دارایی</h2>{sectionLink('جزئیات دارایی','assets')}</div><Allocation assets={assets}/></section>
+          </div>
+          <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.66fr)_minmax(0,1fr)]">
+            <section className={`${panel} px-5 py-3`}><div className="flex flex-wrap items-center justify-between gap-1"><h2 className="text-[17px] font-extrabold">آخرین تراکنش‌ها</h2>{sectionLink('مشاهده همه','transactions')}</div><TxList rows={tx.slice(0,4)}/></section>
+            <section className={`${panel} px-5 py-3`}><div className="flex flex-wrap items-center justify-between gap-1"><h2 className="text-[17px] font-extrabold">اهداف مالی</h2>{sectionLink('همه اهداف','goals')}</div><GoalList items={goals.slice(0,2)} open={index=>open({kind:'contribute',index})}/></section>
+          </div>
+          </>:<section className={`${panel} mt-4 p-5`}><h2 className="font-extrabold">فضای مالی شخصی شما</h2><p className="mt-1 text-sm text-muted">برای مشاهده داشبورد و مدیریت دارایی وارد شوید؛ می‌توانید با حساب نمونه امین شروع کنید.</p><div className="mt-3 flex flex-wrap gap-2"><Button onClick={()=>show({kind:'auth',mode:'login'})}>ورود</Button><Button kind="light" onClick={()=>show({kind:'auth',mode:'signup'})}>ثبت‌نام</Button></div></section>}
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">{([['mentoring','منتورینگ مالی','گفت‌وگو با متخصص انسانی و رزرو جلسه'],['support','مرکز پشتیبانی','راهنما، تیکت و پیگیری رایگان']] as const).map(([link,title,text])=><section key={link} className={`${panel} ${lift} flex items-center gap-3 p-4`}><div className="size-16 shrink-0 rounded-2xl bg-linear-to-br from-[#e9efe9] to-[#efdfc2] shadow-recessed"><ServiceRelief support={link==='support'}/></div><div><h2 className="font-extrabold">{title}</h2><p className="mt-1 text-sm text-muted">{text}</p>{sectionLink('مشاهده بخش',link)}</div></section>)}</div>
+          <section className={`${panel} mt-4 px-5 py-3`}><div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#e7f3ed] text-[#16695b]"><Icon name="news" size={19}/></span><div><h2 className="text-[17px] font-extrabold">خبر و تحلیل بازارها</h2><p className="text-sm text-muted">پنج بازار · داده‌های آموزشی و غیرزنده</p></div></div>{sectionLink('رفتن به نمای بازار','markets')}</div><div className="mt-2 flex flex-wrap gap-1.5">{topics.map(t=><button key={t.id} onClick={()=>{setMarketFilter(t.id);go('markets')}} className="flex min-h-11 items-center gap-1.5 rounded-xl bg-ivory px-3 text-sm font-semibold hover:bg-[#e7f3ed]"><Icon name={t.icon} size={16}/>{t.short}</button>)}</div></section>
+        </>:<>
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h1 ref={heading} tabIndex={-1} className="text-[28px] font-extrabold">{pageName}</h1><p className="mt-1 text-sm text-muted">{sections[page]}</p></div>
+            {page==='transactions'&&<Button onClick={()=>open({kind:'tx'})}><Icon name="plus" size={18}/>ثبت تراکنش</Button>}
+            {page==='goals'&&<Button onClick={()=>open({kind:'goal'})}><Icon name="plus" size={18}/>هدف جدید</Button>}
+            {page==='assets'&&<Button onClick={()=>{if(plan===0&&assets.length>=4){setToast('پلن رایگان تا ۴ دارایی دارد. برای افزودن دارایی، پلن را ارتقا دهید.');go('plans')}else open({kind:'asset'})}}><Icon name="plus" size={18}/>افزودن دارایی</Button>}
+          </div>
+          {page==='transactions'&&<section className={`${panel} p-4 sm:p-5`}>
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1.6fr)_1fr_1fr]">
+              <Field label="جستجوی تراکنش"><input className={input} value={query} onChange={e=>setQuery(e.target.value)} placeholder="عنوان یا دسته‌بندی"/></Field>
+              <Field label="نوع تراکنش"><select className={input} value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">همه تراکنش‌ها</option><option value="in">درآمد</option><option value="out">هزینه</option></select></Field>
+              <Field label="دسته‌بندی"><select className={input} value={catFilter} onChange={e=>setCatFilter(e.target.value)}><option value="all">همه دسته‌ها</option>{[...cats,'حقوق','درآمد جانبی'].map(c=><option key={c}>{c}</option>)}</select></Field>
+            </div><div className="mt-4 mb-1 flex items-center justify-between gap-2 border-b border-line text-sm font-semibold"><span>{f(filtered.length)} تراکنش</span>{(query||filter!=='all'||catFilter!=='all')&&<button className={subtle} onClick={()=>{setQuery('');setFilter('all');setCatFilter('all')}}>پاک کردن فیلترها</button>}</div><TxList rows={filtered}/>
+          </section>}
+          {page==='budget'&&<div className="grid gap-4 xl:grid-cols-2"><section className={`${panel} p-5`}><h2 className="text-lg font-extrabold">بودجه این ماه</h2><p className="mt-1 text-sm text-muted">{money(expense)} از سقف {money(totalLimits)}</p><div className="mt-3 grid gap-2">{cats.map((cat,i)=>{const used=sum(current.filter(t=>t.cat===cat),'out'),pct=Math.ceil(used/limits[i]*100);return <div key={cat} className="border-b border-line pb-3 last:border-0"><div className="flex items-center justify-between"><b className="text-sm">{cat}</b><button onClick={()=>open({kind:'limit',index:i})} className={subtle}>ویرایش سقف</button></div><Progress percent={pct} label={cat}/><p className={`mt-2 text-sm ${pct>100?'text-[#99432f]':'text-muted'}`}>{money(used)} از {money(limits[i])}{pct>100?' · بیشتر از بودجه':''}</p></div>})}</div></section>
+            <section className={`${panel} self-start p-5`}><h2 className="text-lg font-extrabold">بدهی‌ها</h2><p className="mt-1 text-sm text-muted">مانده کل: {money(debt)}</p>{debts.every(d=>d.value===0)&&<Empty icon="check">تمام بدهی‌ها تسویه شده‌اند.</Empty>}{debts.map((d,i)=>d.value>0&&<div key={d.title} className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line p-3"><div><b className="text-sm">{d.title}</b><p className="text-sm text-muted">{money(d.value)}</p></div><Button kind="light" onClick={()=>open({kind:'pay',index:i})}>ثبت بازپرداخت</Button></div>)}</section></div>}
+          {page==='assets'&&<div className="grid gap-4 xl:grid-cols-2"><section className={`${panel} min-w-0 p-5`}><p className="text-sm text-muted">ارزش کل سبد</p><h2 className="mt-1 mb-4 text-2xl font-extrabold">{money(portfolio)}</h2><Allocation assets={assets}/><div className="mt-5 grid gap-3">{assets.map((a,i)=><div key={i} className={`grid gap-2 rounded-xl border border-line bg-[#f9f7f1] p-3 shadow-raised ${lift}`}><div className="flex flex-wrap items-center justify-between gap-2 text-sm"><span className="flex min-w-0 items-center gap-2"><span className={`grid size-8 shrink-0 place-items-center rounded-lg ${goldMetal}`}><Icon name={['safe','coin','chart','wallet'][i%4]} size={16}/></span><b className="break-words">{a.title}</b></span><span className="tabular-nums">{money(a.value)}</span></div><Progress label={a.title} percent={Math.round(a.value/portfolio*100)}/></div>)}</div></section>
+            <section className={`${panel} self-start p-5`}><div className="flex items-center gap-2"><Icon name="chart"/><h2 className="text-lg font-extrabold">نمای بازار</h2></div><p className="mt-2 text-sm text-muted">سناریوی آموزشی · قیمت‌ها و تغییرات زنده نیستند.</p><div className="mt-4 divide-y divide-line">{[['طلا و سکه','۲٫۴٪','رشد'],['صندوق درآمد ثابت','۱٫۸٪','رشد'],['شاخص سهام','۰٫۶٪','افت']].map(([a,b,c])=><div key={a} className="flex min-h-12 items-center justify-between gap-2 text-sm"><b>{a}</b><span className={c==='افت'?'text-[#99432f]':'text-[#16695b]'}>{b} {c}</span></div>)}</div><div className="mt-4 rounded-xl bg-[#eff5f1] p-3 text-sm leading-7 text-[#184d43]">{assets.length?`بزرگ‌ترین بخش سبد شما «${[...assets].sort((a,b)=>b.value-a.value)[0].title}» است.`:'هنوز دارایی در سبد ثبت نشده است.'} این نما توصیه سرمایه‌گذاری نیست.</div>{sectionLink('اخبار و تحلیل پنج بازار','markets')}</section>
+            {portfolio>0&&<section className={`${panel} min-w-0 p-5 xl:col-span-2`}><h2 className="font-extrabold">سناریوی رشد ارزش سبد</h2><p className="mb-3 mt-1 text-sm text-muted">نمای آموزشی بر پایهٔ ارزش فعلی سبد؛ بازده تاریخی یا پیش‌بینی نیست.</p><Trend label="ارزش در سناریو" points={[.86,.91,.89,.96,.98,1].map((ratio,i)=>({label:`گام ${f(i+1)}`,value:Math.round(portfolio*ratio)}))}/></section>}
+          </div>}
+          {page==='goals'&&<section className={`${panel} max-w-3xl p-5`}><GoalList items={goals} open={index=>open({kind:'contribute',index})}/></section>}
+          {page==='markets'&&<MarketWorkspace plan={plan} filter={marketFilter} setFilter={setMarketFilter} interest={interests} article={story=>open({kind:'article',id:story.id})} alerts={()=>open({kind:'alerts'})} upgrade={()=>go('plans')}/>}
+          {page==='mentoring'&&<Mentoring plan={account?plan:0} signed={!!account} require={requireAccount} notify={setToast} reset={quotaReset(clock)} entries={account?bookings:[]} setEntries={setBookings} threads={account?mentorThreads:{}} setThreads={setMentorThreads}/>}
+          {page==='support'&&<Support signed={!!account} require={requireAccount} notify={setToast} tickets={tickets} setTickets={setTickets}/>}
+          {page==='account'&&account&&<AccountSettings account={account} accounts={accounts} save={a=>{saveAccount(a,account.phone);owner.current=a.phone;setAccount(a)}} notice={setToast} logout={()=>{setAccount(null);setConsent(false);close();navigate('dashboard');setToast('از حساب آزمایشی خارج شدید.')}}/>}
+          {page==='academy'&&<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{courses.map((c,i)=><section key={c.title} className={`${panel} flex flex-col p-4`}><div className={`mb-4 grid h-28 place-items-center rounded-2xl ${i===1?'bg-[#f3ead6] text-[#76551f]':i===2?'bg-[#e9eef3] text-navy':'bg-[#e1f0e8] text-[#16695b]'}`}><Icon name={c.icon} size={43}/></div><div className="mb-2 flex items-center justify-between gap-2"><h2 className="font-extrabold">{c.title}</h2><span className="rounded-full bg-ivory px-2 py-1 text-xs text-muted">{c.level}</span></div><Progress percent={Math.round(completed[i]/c.lessons.length*100)} label={c.title}/><p className="my-3 text-sm text-muted">{f(completed[i])} از {f(c.lessons.length)} درس تکمیل شده</p><Button kind="light" onClick={()=>{if(i===1&&plan<1){setToast('برای دسترسی به دوره‌های تخصصی پلن را ارتقا دهید.');go('plans')}else open({kind:'course',index:i})}}>{completed[i]>=c.lessons.length?'مرور دوره':completed[i]?'ادامه یادگیری':'شروع دوره'}</Button></section>)}</div>}
+          {page==='plans'&&<PlanWorkspace active={plan} quotas={quotas} select={index=>open({kind:'plan',index})} phone={()=>open({kind:'phone'})} market={()=>go('markets')} chat={()=>go('assistant')} quota={quotaOptions}/>}
+        </>}
+        {page!=='assistant'&&<footer className="mt-5 flex flex-wrap items-center justify-between gap-1 px-1 text-sm text-muted"><span>محیط آزمایشی · داده‌های مالی فقط در همین نشست</span><div className="flex flex-wrap gap-1"><button className={subtle} aria-pressed={quiet} onClick={toggleQuiet}>کاهش حرکت: {quiet?'فعال':'طبق تنظیم دستگاه'}</button><button className={subtle} onClick={()=>open({kind:'system'})}>سیستم طراحی</button></div></footer>}
+      </main>
+    </div>
+    {toast&&<div role="status" className="fixed bottom-4 left-4 z-50 flex max-w-[calc(100%-32px)] items-center gap-2 rounded-xl bg-navy px-4 py-3 text-sm text-white shadow-lg"><Icon name="bell" size={17}/>{toast}</div>}
+    {overlay&&<Modal title={overlayTitle} close={dismiss} key={overlay.kind}>
+      {overlay.kind==='gate'&&<div className="grid gap-4"><span className="grid size-12 place-items-center rounded-xl bg-[#f4ead5] text-navy"><Icon name="lock"/></span><p className="text-sm leading-7">برای استفاده از این قابلیت، ابتدا وارد حساب کاربری خود شوید یا ثبت‌نام کنید.</p><div className="flex gap-2"><Button onClick={()=>show({kind:'auth',mode:'login'})}>ورود</Button><Button kind="light" onClick={()=>show({kind:'auth',mode:'signup'})}>ثبت‌نام</Button></div></div>}
+      {overlay.kind==='auth'&&<AuthForm initial={overlay.mode} accounts={accounts} finish={finishAuth} save={saveAccount}/>}
+      {['tx','goal','asset','limit','contribute','pay'].includes(overlay.kind)&&<form noValidate onSubmit={submit} className="grid gap-4">
+        {overlay.kind==='tx'&&<><div className="grid grid-cols-2 gap-2" role="group" aria-label="نوع تراکنش">{(['out','in'] as const).map(t=><button type="button" key={t} aria-pressed={txType===t} onClick={()=>setTxType(t)} className={`min-h-11 rounded-xl border px-2 text-sm font-bold ${txType===t?'border-navy bg-navy text-white':'border-line text-muted'}`}>{t==='in'?'درآمد':'هزینه'}</button>)}</div>{titleField('عنوان تراکنش')}{amountField('مبلغ به تومان')}<Field label="دسته‌بندی"><select key={txType} className={input} name="category">{(txType==='in'?['حقوق','درآمد جانبی']:cats).map(c=><option key={c}>{c}</option>)}</select></Field></>}
+        {overlay.kind==='goal'&&<>{titleField('عنوان هدف')}{amountField('مبلغ هدف به تومان')}</>}
+        {overlay.kind==='asset'&&<>{titleField('نام دارایی')}{amountField('ارزش دارایی به تومان')}</>}
+        {overlay.kind==='limit'&&<><p className="text-sm text-muted">بودجه ماهانه «{cats[overlay.index]}»</p>{amountField('سقف بودجه به تومان',limits[overlay.index])}</>}
+        {overlay.kind==='pay'&&<><p className="text-sm text-muted">{debts[overlay.index].title} · مانده: {money(debts[overlay.index].value)}</p>{amountField('مبلغ بازپرداخت به تومان')}</>}
+        {overlay.kind==='contribute'&&<><p className="text-sm text-muted">{goals[overlay.index].title} · مانده: {money(goals[overlay.index].target-goals[overlay.index].saved)}</p>{goals[overlay.index].target>goals[overlay.index].saved&&amountField('مبلغ پس‌انداز جدید به تومان')}</>}
+        {error&&<p role="alert" className="rounded-lg bg-[#fff0eb] p-3 text-sm text-[#993a2c]">{error}</p>}
+        {overlay.kind==='contribute'&&goals[overlay.index].saved>=goals[overlay.index].target?<p className="text-sm font-bold text-[#16695b]">این هدف تکمیل شده است.</p>:<Button type="submit">ثبت اطلاعات</Button>}
+      </form>}
+      {overlay.kind==='notice'&&<div className="grid gap-3">{marketNotices.map(story=><button key={story.id} onClick={()=>open({kind:'article',id:story.id})} className="min-h-11 rounded-xl border border-line p-3 text-start hover:bg-ivory"><span className="block text-sm text-[#16695b]">هشدار بازار · نمونه</span><b className="text-sm">{story.title}</b></button>)}<div className="rounded-xl bg-ivory p-4"><h3 className="text-sm font-bold">به هم‌مسیر مالی خوش آمدید.</h3><p className="mt-2 text-sm text-muted">برای شروع، اولین تراکنش خود را ثبت کنید.</p><button className={`${subtle} mt-2`} onClick={()=>open({kind:'tx'})}>ثبت تراکنش</button></div></div>}
+      {overlay.kind==='plan'&&<div className="grid gap-4"><p className="text-sm leading-7">پلن «{plans[overlay.index].name}» با قیمت ماهانه {money(plans[overlay.index].price)} انتخاب شده است. این تغییر آزمایشی است و پرداختی انجام نمی‌شود.</p><p className="rounded-xl bg-ivory p-3 text-sm leading-7">سقف جدید دستیار: {f(quotas[overlay.index])} پیام در ماه. {f(usage.used)} پیام مصرف‌شده این ماه به پلن جدید منتقل می‌شود.</p><Button onClick={()=>{setPlan(overlay.index);success(`پلن ${plans[overlay.index].name} در نمونه فعال شد.`)}}>فعال‌سازی آزمایشی</Button></div>}
+      {overlay.kind==='history'&&<div className="grid gap-4"><ChatHistory {...history}/><p className="text-sm text-muted">گفت‌وگوها فقط در همین نشست نگهداری می‌شوند.</p></div>}
+      {overlay.kind==='rename'&&<form className="grid gap-3" noValidate onSubmit={e=>{
+        e.preventDefault()
+        const title=String(new FormData(e.currentTarget).get('title')??'').trim()
+        if(!title){setError('یک نام برای گفت‌وگو وارد کنید.');return}
+        setConversations(list=>list.map(c=>c.id===overlay.id?{...c,title}:c))
+        success('نام گفت‌وگو تغییر کرد.')
+      }}><Field label="نام گفت‌وگو"><input name="title" className={input} defaultValue={conversations.find(c=>c.id===overlay.id)?.title} maxLength={65} autoFocus/></Field>{error&&<p role="alert" className="text-sm text-[#993a2c]">{error}</p>}<Button type="submit">ذخیره نام</Button></form>}
+      {overlay.kind==='deleteChat'&&<div className="grid gap-3"><p className="break-words text-sm leading-7">گفت‌وگوی «{conversations.find(c=>c.id===overlay.id)?.title}» با همه پیام‌ها و پیوست‌هایش از این نشست حذف شود؟ این کار قابل بازگشت نیست و سهمیه مصرف‌شده را برنمی‌گرداند.</p><div className="flex flex-wrap gap-2"><button className="min-h-11 rounded-xl bg-[#8b3025] px-4 text-sm font-bold text-white hover:bg-[#73281f]" onClick={()=>{
+        conversations.find(c=>c.id===overlay.id)?.turns.forEach(t=>t.files.forEach(file=>URL.revokeObjectURL(file.url)))
+        setConversations(list=>list.filter(c=>c.id!==overlay.id))
+        if(pending?.chat===overlay.id)setPending(null)
+        if(activeChat===overlay.id)chooseChat(null)
+        success('گفت‌وگو حذف شد.')
+      }}>حذف گفت‌وگو</button><Button kind="light" onClick={close}>انصراف</Button></div></div>}
+      {overlay.kind==='consent'&&<div className="grid gap-3 text-sm leading-7"><p>با اجازه شما، دستیار می‌تواند برای پاسخ‌های بعدی مجموع درآمد و هزینه، دسته‌های مخارج، مانده بدهی، اهداف و ترکیب سبد همین پیش‌نمایش را بخواند.</p><p className="rounded-xl bg-[#eff5f1] p-3 text-[#184d43]">اتصال فقط محلی است؛ داده‌ای به بانک، سرویس هوش مصنوعی یا سرور ارسال نمی‌شود. لغو اجازه، پاسخ‌های قبلی را پاک نمی‌کند.</p><div className="flex flex-wrap gap-2"><Button onClick={()=>{setConsent(!consent);success(consent?'دسترسی برای پاسخ‌های بعدی قطع شد.':'استفاده محلی از داده‌های مالی مجاز شد.')}}>{consent?'قطع اتصال داده‌ها':'اجازه و اتصال محلی'}</Button><Button kind="light" onClick={close}>بستن</Button></div></div>}
+      {overlay.kind==='copyReply'&&<div className="grid gap-2"><p className="text-sm text-muted">مرورگر اجازه کپی خودکار نداد. متن زیر را انتخاب و کپی کنید.</p><textarea aria-label="متن پاسخ" className={`${input} min-h-48 py-3`} value={overlay.text} readOnly onFocus={e=>e.currentTarget.select()} autoFocus/></div>}
+      {overlay.kind==='quota'&&<form className="grid gap-3" noValidate onSubmit={e=>{
+        e.preventDefault()
+        const fd=new FormData(e.currentTarget)
+        const next=plans.map((_,i)=>parseAmount(String(fd.get(`limit-${i}`)??'')))
+        if(next.some((v,i)=>!Number.isInteger(v)||v<1||v>10000||(i>0&&v<=next[i-1]))){setError('سقف‌ها را به صورت عدد صحیح بین ۱ تا ۱۰٬۰۰۰ و به ترتیب صعودی وارد کنید.');return}
+        setQuotas(next);success('سقف پیام پلن‌ها در این نشست به‌روزرسانی شد.')
+      }}><div className="grid gap-2 rounded-xl bg-[#faf7ee] p-3 text-sm"><strong>پلن {plans[plan].name} · {f(Math.max(0,usage.limit-usage.used))} پیام باقی‌مانده</strong><p className="text-muted">{f(usage.used)} از {f(usage.limit)} پیام مصرف شده · بازنشانی {usage.reset}، ساعت ۰۰:۰۰ به وقت دستگاه</p><Progress percent={Math.round(usage.used/usage.limit*100)} label="درصد مصرف سهمیه"/></div><p className="text-sm leading-6 text-muted">سقف هر پلن را برای آزمایش تغییر دهید. مصرف ماه با تغییر پلن، حذف گفتگو یا تغییر سقف صفر نمی‌شود.</p><div className="grid grid-cols-2 gap-3">{plans.map((p,i)=><Field key={p.name} label={`سقف ${p.name}`}><input name={`limit-${i}`} inputMode="numeric" className={input} defaultValue={f(quotas[i])}/></Field>)}</div>{error&&<p role="alert" className="text-sm text-[#993a2c]">{error}</p>}<div className="flex flex-wrap gap-2"><Button type="submit">ذخیره سهمیه‌ها</Button>{plan<3&&<Button kind="light" onClick={()=>{close();go('plans')}}>ارتقای اشتراک</Button>}</div></form>}
+      {overlay.kind==='phone'&&<div className="grid gap-3"><p className="text-sm leading-7 text-muted">این پیش‌نمایش یک دستگاه فرضی را نشان می‌دهد؛ اپ مستقل یا همگام‌سازی واقعی در کار نیست.</p><div className="mx-auto w-full max-w-[270px] rounded-[28px] border-[5px] border-navy bg-ivory p-3"><div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-navy"/><div className="rounded-xl bg-navy p-3 text-white"><p className="text-sm">هم‌مسیر مالی · موبایل</p><strong className="text-lg">{name||'مهمان'}، خوش اومدی!</strong></div><div className="mt-2 rounded-xl bg-white p-3 text-sm"><b>درآمد این ماه</b><p className="mt-1 text-muted">{money(income)}</p></div><button className={`${subtle} mt-1`} onClick={()=>{close();go('assistant')}}>باز کردن دستیار <Icon name="arrow" size={16}/></button></div>
+        {plan===0?<div className="grid gap-2 rounded-xl bg-ivory p-3 text-sm"><p>پلن رایگان تجربه موبایلی پایه دارد. نمایش همگام‌سازی بین دستگاه‌ها از پلن برنز در دسترس است.</p><Button kind="light" onClick={()=>{close();go('plans')}}>مقایسه پلن‌ها</Button></div>:<div className="grid gap-2 rounded-xl bg-[#eff5f1] p-3 text-sm"><p>{phoneConnected?`دستگاه نمونه متصل است.${lastSync?' آخرین همگام‌سازی نمایشی: '+lastSync.toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'}):''}`:'هنوز دستگاه نمونه متصل نشده است.'}</p><div className="flex flex-wrap gap-2">{!phoneConnected?<Button onClick={()=>{setPhoneConnected(true);setLastSync(new Date())}}>اتصال دستگاه آزمایشی</Button>:<><Button onClick={()=>{setLastSync(new Date());setToast('همگام‌سازی نمایشی انجام شد.')}}>همگام‌سازی آزمایشی</Button><Button kind="light" onClick={()=>{setPhoneConnected(false);setLastSync(null)}}>قطع اتصال</Button></>}</div></div>}
+      </div>}
+      {overlay.kind==='alerts'&&<div className="grid gap-3 text-sm leading-7">
+        <p className="text-muted">هشدارها از رویدادهای نمونه ساخته می‌شوند و اعلان بیرون از این صفحه ارسال نمی‌شود.</p>
+        {plan<2?<><p className="rounded-xl bg-ivory p-3">هشدارهای هوشمند در پلن نقره‌ای و بالاتر قابل‌آزمایش‌اند.</p><Button onClick={()=>{close();go('plans')}}>مقایسه دسترسی پلن‌ها</Button></>:<>
+          <button role="switch" aria-checked={alertsEnabled} onClick={()=>{setAlertsEnabled(!alertsEnabled);if(!alertsEnabled)setUnread(true)}} className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-line bg-[#f8f8f3] px-3 font-bold"><span>{plan===3?'هشدارهای اختصاصی':'هشدارهای هوشمند'} · {alertsEnabled?'فعال':'خاموش'}</span><span aria-hidden="true" className={`flex w-10 items-center rounded-full p-1 ${alertsEnabled?'justify-end bg-emerald':'justify-start bg-[#677587]'}`}><span className="size-4 rounded-full bg-white"/></span></button>
+          {plan===3&&<><div><h3 className="font-bold">بازارهای مورد علاقه</h3><p className="text-muted">بدون انتخاب، نمونه هشدار از همه بازارها نشان داده می‌شود.</p></div><div className="flex flex-wrap gap-2">{topics.map(t=><button key={t.id} aria-pressed={interests.includes(t.id)} className={`min-h-11 rounded-xl border px-3 font-semibold ${interests.includes(t.id)?'border-emerald bg-[#e7f3ed] text-[#16695b]':'border-line'}`} onClick={()=>{setInterests(list=>list.includes(t.id)?list.filter(id=>id!==t.id):[...list,t.id]);if(alertsEnabled)setUnread(true)}}>{t.short}</button>)}</div></>}
+          {alertsEnabled&&<div className="grid gap-2"><h3 className="font-bold">نمونه هشدارهای این نشست</h3>{marketNotices.map(s=><button key={s.id} onClick={()=>open({kind:'article',id:s.id})} className="min-h-11 rounded-xl border border-line px-3 py-1 text-start hover:bg-ivory">{s.title}<span className="block text-[#16695b]">مشاهده تحلیل نمونه</span></button>)}</div>}
+        </>}
+      </div>}
+      {selectedStory&&<article className="grid gap-3 text-sm leading-7">
+        <p className="text-sm font-bold text-[#16695b]">{topics.find(t=>t.id===selectedStory.topic)?.name} · خبر شبیه‌سازی‌شده</p><h3 className="text-xl font-extrabold">{selectedStory.title}</h3><p className="text-muted">{selectedStory.summary}</p>
+        {plan>=2?<div className="grid gap-2 rounded-xl bg-[#eff5f1] p-3 text-[#184d43]"><h4 className="font-bold">اثر احتمالی بر بازار</h4><p>{selectedStory.impact}</p><h4 className="font-bold">چه چیزی را دنبال کنیم؟</h4><p>{selectedStory.watch}</p></div>:<div className="rounded-xl bg-ivory p-3"><p>تحلیل اثر خبر و شاخص‌های قابل پایش در پلن نقره‌ای و طلایی ارائه می‌شود.</p><button className={subtle} onClick={()=>{close();go('plans')}}>مقایسه پلن‌ها <Icon name="arrow" size={16}/></button></div>}
+        {plan===3&&<div className="rounded-xl border border-[#e9e0cd] bg-[#faf7ee] p-3"><h4 className="font-bold">دید اختصاصی · نمونه</h4><p>{interests.includes(selectedStory.topic)?'این خبر با یکی از بازارهای مورد علاقه شما مرتبط است.':'برای نمایش خبرهای مرتبط، این بازار را در هشدارهای اختصاصی دنبال کنید.'}{consent&&selectedStory.topic==='gold'&&assets.some(a=>/طلا|سکه/.test(a.title))?' در نمونه سبد شما دارایی مرتبط با طلا ثبت شده است؛ ارتباط آن با شاخص‌های بالا را بررسی کنید.':consent&&selectedStory.topic==='stocks'&&assets.some(a=>/سهام/.test(a.title))?' در نمونه سبد شما سهام وجود دارد؛ اثر سناریوهای مختلف را برای همان بخش مرور کنید.':''}</p><button className={subtle} onClick={()=>open({kind:'alerts'})}>تنظیم بازارهای مورد علاقه</button></div>}
+      </article>}
+      {overlay.kind==='course'&&(()=>{const i=overlay.index,c=courses[i],n=completed[i];return <div className="grid gap-3"><h3 className="font-bold">{c.title}</h3>{n===c.lessons.length&&<p className="text-sm font-bold text-[#16695b]">دوره تکمیل شد؛ می‌توانید درس‌ها را مرور کنید.</p>}{c.lessons.slice(0,Math.min(n+1,c.lessons.length)).map((l,j)=><div key={l} className="rounded-xl bg-ivory p-3 text-sm leading-7"><b>درس {f(j+1)}{j<n?' · تکمیل شده':''}</b><p>{l}</p></div>)}{n<c.lessons.length&&<Button onClick={()=>{setCompleted(list=>list.map((x,j)=>i===j?x+1:x));if(n+1===c.lessons.length)success('دوره با موفقیت تکمیل شد.')}}>تکمیل این درس</Button>}</div>})()}
+      {overlay.kind==='system'&&<div className="grid gap-4"><p className="text-sm text-muted">توکن‌های رنگ، تایپوگرافی و نمونه‌های کنترل به‌کاررفته در این پروتوتایپ.</p><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{['#101C2C','#C6A15B','#1D8A78','#F4F2ED','#64748B',...plans.map(p=>p.color)].map((c,i)=><div key={i} className="rounded-xl border border-line p-2 text-center text-sm" dir="ltr"><div className="mb-1 h-8 rounded-md" style={{background:c}}/>{c}</div>)}</div><div><h3 className="text-xl font-extrabold">وزیرمتن · عنوان</h3><p className="text-sm text-muted">وزیرمتن · متن و کنترل‌ها</p></div><div className="flex flex-wrap gap-2"><Button onClick={()=>open({kind:'tx'})}>دکمه اصلی</Button><Button kind="gold" onClick={()=>{close();go('plans')}}>دکمه طلایی</Button><Button kind="light" onClick={close}>دکمه ثانویه</Button></div></div>}
+    </Modal>}
+  </div>
+}
