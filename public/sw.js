@@ -1,4 +1,4 @@
-const CACHE='mind4money-shell-v4';
+const CACHE='mind4money-shell-v5';
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE),url=new URL('./',self.registration.scope);
  const response=await fetch(url,{cache:'reload'});if(!response.ok)throw Error('Shell unavailable');
