@@ -52,7 +52,7 @@ export function AuthForm({initial,accounts,finish,save}:{initial:AuthMode;accoun
     setDestination(contact);setStep('verify')
   }
   return <div className="grid gap-4">
-    <div className="rounded-2xl bg-navy p-4 text-white"><p className="text-sm font-bold text-[#efd09a]">هم‌مسیر مالی · محیط آزمایشی</p><h3 className="mt-1 text-xl font-extrabold">{step==='verify'?'تأیید کد':step==='reset'?'تعیین رمز جدید':titles[mode]}</h3><p className="mt-1 text-sm text-[#d6dfe8]">اطلاعات واقعی وارد نکنید؛ پیامک و ایمیل ارسال نمی‌شوند.</p></div>
+    <div className="rounded-2xl bg-navy p-4 text-white"><p className="text-sm font-bold text-[#efd09a]">MIND4MONEY · محیط آزمایشی</p><h3 className="mt-1 text-xl font-extrabold">{step==='verify'?'تأیید کد':step==='reset'?'تعیین رمز جدید':titles[mode]}</h3><p className="mt-1 text-sm text-[#d6dfe8]">اطلاعات واقعی وارد نکنید؛ پیامک و ایمیل ارسال نمی‌شوند.</p></div>
     {info&&<p role="status" className="rounded-xl bg-[#e7f3ed] p-3 text-sm text-[#16695b]">{info}</p>}
     <form className="grid gap-3" onSubmit={submit} noValidate key={`${mode}-${step}`}>
       {step==='input'&&<>
