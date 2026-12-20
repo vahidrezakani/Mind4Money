@@ -352,7 +352,7 @@ function MarketWorkspace({plan,filter,setFilter,interest,article,alerts,upgrade}
 export default function App(){
   const [page,setPage]=useState<Page>(readPage), [drawer,setDrawer]=useState(false)
   const [compact,setCompact]=useState(false),[dark,setDark]=useState(()=>localStorage.getItem('m4m-theme')==='dark'),[focus,setFocus]=useState(''),[onboarding,setOnboarding]=useState(false)
-  const [groups,setGroups]=useState<string[]>(['مدیریت مالی']),[hideAmounts,setHideAmounts]=useState(false),[globalQuery,setGlobalQuery]=useState(''),[period,setPeriod]=useState('all')
+  const [groups,setGroups]=useState<string[]>([]),[hideAmounts,setHideAmounts]=useState(false),[globalQuery,setGlobalQuery]=useState(''),[period,setPeriod]=useState('all')
   const [voiceText,setVoiceText]=useState(''),[voiceIssue,setVoiceIssue]=useState('')
   const [wallets,setWallets]=useState<string[]>(['وجه نقد','حساب بانکی']),[reminders,setReminders]=useState<{title:string;date:string;done:boolean}[]>([]),[widgets,setWidgets]=useState({goals:true,insight:true}),[setupStep,setSetupStep]=useState(0)
   const [quiet,setQuiet]=useState(()=>{try{return localStorage.getItem('m4m-motion')==='reduced'}catch{return false}})
@@ -402,6 +402,7 @@ export default function App(){
   useEffect(()=>{if(locked){afterAuth.current=null;setOverlay({kind:'gate'})}},[locked,page])
   function saveAccount(a:Account,oldPhone=a.phone){setAccounts(list=>list.some(x=>x.phone===oldPhone)?list.map(x=>x.phone===oldPhone?a:x):[...list,a])}
   function finishAuth(a:Account){
+    setGroups([])
     saveAccount(a)
     if(owner.current!==a.phone&&a.phone!==demo.phone){setFocus('');setSetupStep(0);setOnboarding(true)}
     if(owner.current!==a.phone){
