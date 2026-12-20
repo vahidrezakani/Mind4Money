@@ -289,3 +289,41 @@ html:has([data-theme="dark"]), body:has([data-theme="dark"]) {
   aside + div { margin-right: 0 !important; }
   main section { break-inside: avoid; box-shadow: none !important; }
 }
+
+/* The public landing page uses its own dark surfaces, while sharing the app theme. */
+[data-theme="dark"] .m4-landing {
+  background: radial-gradient(ellipse at 82% 0%, #142537 0%, transparent 46%), var(--m4-canvas);
+  color: var(--m4-text);
+}
+[data-theme="dark"] .m4-landing-header {
+  background: transparent !important;
+  color: var(--m4-text);
+}
+[data-theme="dark"] .m4-landing-theme {
+  background: #192638 !important;
+  border-color: #3a4b60;
+  color: #efcf92;
+}
+[data-theme="dark"] .m4-landing-hero {
+  background: radial-gradient(ellipse at 20% 50%, #183b40 0%, transparent 48%), linear-gradient(135deg, #142639, #101c2c 65%, #101827);
+  border: 1px solid #35485b;
+  box-shadow: 0 16px 42px #00000030;
+}
+[data-theme="dark"] .m4-landing-primary { background: #d4af65; color: #101827; }
+[data-theme="dark"] .m4-landing-primary:hover { background: #e6ca90; }
+[data-theme="dark"] .m4-landing-secondary { background: #ffffff08; border-color: #77869a; color: #f1f5f9; }
+[data-theme="dark"] .m4-landing-secondary:hover { background: #ffffff15; border-color: #d4af65; }
+[data-theme="dark"] .m4-landing-feature {
+  background: #161f2e !important;
+  border-color: #314155 !important;
+  box-shadow: none;
+  transition: background-color 160ms, border-color 160ms;
+}
+[data-theme="dark"] .m4-landing-feature:hover { background: #1c2a3c !important; border-color: #9c8050 !important; }
+[data-theme="dark"] .m4-landing-feature-icon { background: #203d3b; color: #83d6bd !important; }
+[data-theme="dark"] .m4-landing-faq { background: #161f2e !important; border-color: #314155; }
+[data-theme="dark"] .m4-landing-faq details { background: #111b2b; border-color: #34445a; }
+[data-theme="dark"] .m4-landing footer button:hover { color: #efcf92; }
+@media (max-width: 639px) {
+  [data-theme="dark"] .m4-landing-hero > svg { opacity: .20; }
+}
