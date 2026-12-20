@@ -83,3 +83,10 @@
 [data-theme="dark"] .m4-chat-note { background: #283c47; color: #b6e4d7; }
 [data-theme="dark"] .m4-chat-model { color: #e8edf2; }
 [data-theme="dark"] .m4-chat-panel .bg-\[\#ede8dc\] { background: #3a3b35; border-color: #8d7951; }
+
+.m4-attachment-menu { min-width: 13rem; }
+.m4-voice-orb { background: radial-gradient(circle at 30% 26%, #f6e8bc, #c6a15b 53%, #826131 100%); color: #101c2c; box-shadow: 0 0 0 12px #c6a15b16, 0 0 0 26px #c6a15b0b, inset 0 1px 5px #fff8; }
+.m4-voice-active { animation: m4-voice-pulse 1.8s ease-in-out infinite; }
+@keyframes m4-voice-pulse { 50% { transform: scale(1.055); box-shadow: 0 0 0 18px #c6a15b24, 0 0 0 32px #c6a15b0c; } }
+[data-theme="dark"] .m4-voice-dialog { background: #1b293a !important; color: #e8edf2; }
+[data-theme="dark"] .m4-attachment-menu { background: #25394a !important; color: #e8edf2; }
