@@ -2,8 +2,8 @@ import { useId, useState } from 'react'
 
 export const surface='m4-surface rounded-[21px] border border-[#e6e2d9] bg-white bg-linear-to-b from-white to-[#fcfbf8] shadow-raised'
 export const fieldDepth='shadow-recessed focus:border-emerald'
-export const goldMetal='bg-gold bg-linear-to-br from-[#f6dfaa] via-gold to-[#bb9250] text-navy shadow-metal hover:from-[#fae9c4]'
-export const navyMetal='bg-navy bg-linear-to-b from-[#263c51] to-navy text-white shadow-[inset_0_1px_0_#ffffff32,0_4px_9px_#101c2c26] hover:from-[#31495f]'
+export const goldMetal='m4-gold-button bg-gold bg-linear-to-br from-[#f6dfaa] via-gold to-[#bb9250] text-navy shadow-metal hover:from-[#fae9c4]'
+export const navyMetal='m4-navy-button bg-navy bg-linear-to-b from-[#263c51] to-navy text-white shadow-[inset_0_1px_0_#ffffff32,0_4px_9px_#101c2c26] hover:from-[#31495f]'
 export const lift='motion-safe:transition-[translate,box-shadow] motion-safe:duration-200 motion-safe:pointer-fine:hover:-translate-y-0.5'
 const fmt=(n:number)=>n.toLocaleString('fa-IR')
 const tone=['#1D8A78','#C6A15B','#101C2C','#64748B','#779d92','#a9854e']
