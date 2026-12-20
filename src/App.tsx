@@ -28,6 +28,7 @@ const paths: Record<string, string> = {
   coin:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-12-5h3a2.5 2.5 0 0 1 0 5h-3m0 0h4a2.5 2.5 0 0 1 0 5h-4zm0-7v14m2-14v2m0 10v2',
   phone:'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm4 17h2',
   clock:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2', info:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-10-1v6m0-10h.01',
+  user:'M20 21v-2a7 7 0 0 0-14 0v2M17 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0', like:'M7 10v11H3V10h4zm0 0 5-8a3 3 0 0 1 3 3v4h5a2 2 0 0 1 2 2l-2 8a2 2 0 0 1-2 2H7', dislike:'M7 14V3H3v11h4zm0 0 5 8a3 3 0 0 0 3-3v-4h5a2 2 0 0 0 2-2l-2-8a2 2 0 0 0-2-2H7',
   pin:'m12 21 6-8a7 7 0 1 0-12 0zm2-12a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
 }
 function Icon({name, size=20}: {name:string; size?:number}) {
@@ -127,7 +128,7 @@ function GoalList({items,open}:{items:Goal[];open:(i:number)=>void}){
   return <div className="grid gap-2">{items.map((g,i)=>{const p=Math.floor(g.saved/g.target*100);return <button key={i} onClick={()=>open(i)} className="grid w-full gap-2 rounded-xl px-1 py-2 text-start hover:bg-[#f8f8f4]"><span className="flex items-center gap-2 text-sm font-bold"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#e8f3ee] text-[#16695b]"><Icon name={g.icon} size={17}/></span>{g.title}<span className="ms-auto text-[#16695b]">{f(p)}٪</span></span><Progress percent={p} label={g.title}/><span className="text-sm text-muted">{f(g.saved)} از {money(g.target)}</span></button>})}</div>
 }
 type Overlay =
-  | {kind:'tx'|'goal'|'asset'|'gate'|'notice'|'system'|'history'|'consent'|'quota'|'phone'|'alerts'}
+  | {kind:'tx'|'goal'|'asset'|'gate'|'notice'|'system'|'history'|'consent'|'quota'|'quotaInfo'|'phone'|'alerts'}
   | {kind:'contribute'|'pay'|'course'|'plan'|'limit'; index:number}
   | {kind:'editTx'|'deleteTx'; id:number}
   | {kind:'search'|'wallet'|'reminder'|'customize'}
@@ -140,7 +141,7 @@ const initialAssets = [
 ]
 const initialDebts = [{title:'قسط وام شخصی',value:18e6},{title:'خرید اقساطی لپ‌تاپ',value:9.5e6}]
 type Attachment = {name:string; url:string; image:boolean}
-type Turn = { id:string; question:string; files:Attachment[]; reply?:Reply }
+type Turn = { id:string; question:string; files:Attachment[]; reply?:Reply; at?:Date; feedback?:'like'|'dislike' }
 type Conversation = { id:string; title:string; turns:Turn[]; saved:Date; sample?:boolean }
 const examples:Conversation[] = [
   {id:'example-cost',title:'مرور بودجه هفتگی',sample:true,saved:now,turns:[{id:'example-turn-1',question:'چطور بودجه هفتگی ببندم؟',files:[],reply:makeReply('بودجه هفتگی',null,0,false)}]},
@@ -178,23 +179,29 @@ function IconButton({icon,label,onClick}:{icon:string;label:string;onClick:()=>v
 type Usage = { used:number; limit:number; plan:number; reset:string }
 function UsageCard({usage,settings,upgrade}:{usage:Usage;settings:()=>void;upgrade:()=>void}){
   const remaining=Math.max(0,usage.limit-usage.used)
-  return <section className="min-w-0 rounded-2xl border border-[#e9e3d5] bg-[#faf7ee] p-3.5" aria-label="مصرف سهمیه ماهانه">
-    <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-1.5 text-sm font-extrabold"><Icon name="crown" size={17}/> پلن {plans[usage.plan].name}</h3><span className="rounded-full bg-white px-2 py-1 text-xs font-bold text-[#725727]">سهمیه ماهانه</span></div>
-    <p className="mt-3 flex flex-wrap justify-between gap-1 text-sm text-muted"><strong className="text-navy">{f(remaining)} پیام باقی‌مانده</strong><span>{f(usage.used)} / {f(usage.limit)} مصرف</span></p>
-    <div className="mt-2"><Progress percent={Math.round(usage.used/usage.limit*100)} label="درصد مصرف پیام‌های ماهانه"/></div>
-    <p className="mt-2 flex items-start gap-1.5 text-sm text-muted"><Icon name="clock" size={15}/> بازنشانی {usage.reset}، ساعت ۰۰:۰۰</p>
-    <div className="mt-1 flex flex-wrap items-center justify-between"><button className="min-h-11 text-sm font-semibold text-[#17695c] underline-offset-4 hover:underline" onClick={settings}>تنظیم سهمیه آزمایشی</button>{usage.plan<3&&<button className="min-h-11 text-sm font-bold text-navy underline-offset-4 hover:underline" onClick={upgrade}>ارتقای پلن</button>}</div>
+  return <section className="m4-chat-quota rounded-2xl border border-line p-3" aria-label="مصرف سهمیه ماهانه">
+    <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-sm font-bold">سهمیه پیام این ماه</h3><button type="button" onClick={settings} className="grid size-8 place-items-center rounded-lg text-muted hover:bg-ivory" aria-label="جزئیات سهمیه"><Icon name="info" size={17}/></button></div>
+    <Progress percent={Math.round(usage.used/usage.limit*100)} label="درصد مصرف پیام‌های ماهانه"/>
+    <p className="mt-2 text-xs text-muted">{f(usage.used)} از {f(usage.limit)} پیام مصرف شده</p>
+    <p className="mt-1 text-sm font-bold text-[#17695c]">{f(remaining)} پیام باقی‌مانده</p>
+    <p className="mt-1 text-xs text-muted">تمدید: {usage.reset}، ۰۰:۰۰</p>
+    {usage.plan<3&&<button className="mt-2 min-h-9 w-full rounded-lg border border-line text-sm font-bold hover:bg-ivory" onClick={upgrade}>ارتقای اشتراک</button>}
   </section>
 }
 type HistoryProps = { conversations:Conversation[]; activeId:string|null; choose:(id:string)=>void; start:()=>void; rename:(id:string)=>void; remove:(id:string)=>void }
 function ChatHistory({conversations,activeId,choose,start,rename,remove}:HistoryProps){
   const [menu,setMenu]=useState<string|null>(null)
+  const [query,setQuery]=useState('')
+  const normalized=(v:string)=>v.trim().toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ')
+  const visible=conversations.filter(c=>normalized(c.title+' '+c.turns.map(t=>t.question).join(' ')).includes(normalized(query)))
   return <div className="flex min-h-0 flex-1 flex-col">
     <Button onClick={()=>{setMenu(null);start()}}><Icon name="plus" size={18}/> گفت‌وگوی جدید</Button>
-    <div className="mt-5 mb-2 flex items-center justify-between gap-2 text-sm font-bold"><span>گفت‌وگوهای اخیر</span><span className="rounded-full bg-ivory px-2 py-0.5 text-xs">{f(conversations.length)}</span></div>
+    <label className="mt-3 flex items-center gap-2 rounded-xl border border-line px-3 text-muted"><Icon name="search" size={17}/><input aria-label="جست‌وجوی گفتگوها" placeholder="جست‌وجو در گفتگوها…" value={query} onChange={e=>setQuery(e.target.value)} className="min-h-11 w-full min-w-0 bg-transparent text-sm outline-none"/></label>
+    <div className="mt-5 mb-2 flex items-center justify-between gap-2 text-sm font-bold"><span>گفت‌وگوهای اخیر</span><span className="rounded-full bg-ivory px-2 py-0.5 text-xs">{f(visible.length)}</span></div>
     <div className="min-h-0 overflow-y-auto">
       {!conversations.length&&<Empty icon="chat">گفت‌وگوهای این نشست اینجا نمایش داده می‌شوند.</Empty>}
-      <ul className="grid gap-1">{conversations.map(c=><li key={c.id} className={`rounded-xl border ${activeId===c.id?'border-[#d8e8df] bg-[#eef5f0]':'border-transparent hover:bg-[#f8f7f3]'}`}>
+      {conversations.length>0&&!visible.length&&<Empty>گفت‌وگویی پیدا نشد.</Empty>}
+      <ul className="grid gap-1">{visible.map(c=><li key={c.id} className={`rounded-xl border ${activeId===c.id?'border-[#d9c9a8] bg-[#ede8dc]':'border-transparent hover:bg-[#f8f7f3]'}`}>
         <div className="flex items-center">
           <button onClick={()=>{setMenu(null);choose(c.id)}} aria-current={activeId===c.id?'true':undefined} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-xl ps-2 text-start"><span className="text-[#16695b]"><Icon name="chat" size={17}/></span><span className="min-w-0"><span className="block truncate text-sm font-bold">{c.title}</span><span className="block text-sm text-muted">{c.sample?'گفت‌وگوی نمونه':dateLabel(c.saved)}</span></span></button>
           <button aria-label={`گزینه‌های ${c.title}`} aria-expanded={menu===c.id} onClick={()=>setMenu(menu===c.id?null:c.id)} className={square}><Icon name="more" size={22}/></button>
@@ -215,11 +222,13 @@ function AttachmentChip({file,remove}:{file:Attachment;remove?:()=>void}){
 }
 type AssistantProps = {
   name:string; thread?:Conversation; prompt:string; setPrompt:(value:string)=>void; files:Attachment[]; attach:(e:ChangeEvent<HTMLInputElement>)=>void; unattach:(file:Attachment)=>void; send:(question:string)=>void;
-  busy:boolean; usage:Usage; consent:boolean; openConsent:()=>void; openHistory:()=>void; openQuota:()=>void; upgrade:()=>void; history:HistoryProps; copy:(reply:Reply)=>void; issue:string
+  busy:boolean; usage:Usage; consent:boolean; openConsent:()=>void; openHistory:()=>void; openQuota:()=>void; upgrade:()=>void; history:HistoryProps; copy:(reply:Reply)=>void; issue:string; mode:number; setMode:(n:number)=>void; feedback:(id:string,value:'like'|'dislike')=>void
 }
-function AssistantWorkspace({name,thread,prompt,setPrompt,files,attach,unattach,send,busy,usage,consent,openConsent,openHistory,openQuota,upgrade,history,copy,issue}:AssistantProps){
+function AssistantWorkspace({name,thread,prompt,setPrompt,files,attach,unattach,send,busy,usage,consent,openConsent,openHistory,openQuota,upgrade,history,copy,issue,mode,setMode,feedback}:AssistantProps){
   const scroll=useRef<HTMLDivElement>(null)
   const picker=useRef<HTMLInputElement>(null)
+  const composer=useRef<HTMLTextAreaElement>(null)
+  useEffect(()=>{const el=composer.current;if(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,150)+'px'}},[prompt])
   const full=usage.used>=usage.limit
   const turns=thread?.turns??[]
   const waiting=turns.some(t=>!t.reply)
@@ -227,33 +236,36 @@ function AssistantWorkspace({name,thread,prompt,setPrompt,files,attach,unattach,
     if(scroll.current)scroll.current.scrollTop=turns.length?scroll.current.scrollHeight:0
   },[thread?.id,turns.length,waiting])
   const sendable=!full&&!busy&&(!!prompt.trim()||!!files.length)
-  return <div className="grid min-h-0 min-w-0 flex-1 gap-4 min-[1180px]:grid-cols-[minmax(0,1fr)_252px] 2xl:grid-cols-[minmax(0,1fr)_280px]">
-    <section aria-label="فضای گفتگو" className={`${panel} flex min-h-0 min-w-0 flex-col overflow-hidden`}>
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b border-line px-3 py-2.5 sm:px-5">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5"><Orb small busy={waiting}/><div className="min-w-0"><h2 className="truncate text-sm font-extrabold">{thread?.title??'همراه مالی'}</h2><p className="text-sm text-muted">پاسخ شبیه‌سازی‌شده</p></div></div>
-        <button onClick={openQuota} className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-1.5 rounded-xl border border-[#eee7d8] bg-[#faf7ee] px-2.5 text-sm font-semibold text-[#705426] hover:bg-[#f2ead8]" aria-label={`سهمیه پلن ${plans[usage.plan].name}، ${f(Math.max(usage.limit-usage.used,0))} پیام باقی‌مانده`}><Icon name="crown" size={16}/><span className="hidden sm:inline">پلن {plans[usage.plan].name} ·</span> {f(Math.max(usage.limit-usage.used,0))} پیام باقی‌مانده</button>
+  return <div className="grid min-h-0 min-w-0 flex-1 gap-4 min-[1180px]:grid-cols-[minmax(0,1fr)_260px] 2xl:grid-cols-[minmax(0,1fr)_280px]">
+    <section aria-label="فضای گفتگو" className={`m4-chat-panel ${panel} flex min-h-0 min-w-0 flex-col overflow-hidden`}>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
+        <div className="flex items-center gap-2"><span className="grid size-8 place-items-center rounded-[10px] bg-gold text-[#101c2c]"><Icon name="spark" size={18}/></span><label className="flex flex-col"><span className="sr-only">انتخاب سطح دستیار آزمایشی</span><select aria-label="انتخاب سطح دستیار آزمایشی" value={mode} onChange={e=>setMode(Number(e.target.value))} className="m4-chat-model max-w-[190px] rounded-lg bg-transparent px-1 py-1 text-sm font-bold">
+          {plans.map((p,i)=><option key={p.name} value={i} disabled={i>usage.plan}>M4M · {p.level}{i>usage.plan?' (نیازمند ارتقا)':''}</option>)}
+        </select></label></div>
+        <span className="max-w-[42%] truncate text-xs text-muted">{thread?.title??'گفت‌وگوی جدید'}</span>
       </div>
       <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-7 sm:py-5" tabIndex={0} aria-label="پیام‌ها و پیشنهادهای گفتگو">
         {!turns.length?<div className="mx-auto flex min-h-full max-w-[660px] flex-col justify-center py-1 sm:py-3">
           <div className="text-center"><Orb/><p className="mt-3 text-sm font-bold text-[#16695b]">همراه مالی شما</p><h3 className="mt-1 text-[25px] font-extrabold leading-tight sm:text-[32px]">{name?`${name}، از کجا شروع کنیم؟`:'از کجا شروع کنیم؟'}</h3><p className="mt-2 text-sm leading-6 text-muted">سؤالت را بنویس یا برای شروع، یکی از موضوع‌های زیر را انتخاب کن.</p></div>
           <div className="mt-5 grid gap-2 sm:grid-cols-2">{suggestions.map((s,i)=><button key={s.title} disabled={full||busy} onClick={()=>send(s.title)} className={`group flex min-h-16 min-w-0 items-center gap-2.5 rounded-xl border border-line bg-[#fcfbf8] px-2.5 py-2 text-start hover:border-[#cddfd3] hover:bg-[#f2f7f3] disabled:opacity-65 ${i===4?'sm:col-span-2':''}`}><span className={`grid size-9 shrink-0 place-items-center rounded-[10px] ${i%2?'bg-[#f3e9d7] text-[#785524]':'bg-[#e6f2eb] text-[#17695c]'}`}><Icon name={s.icon} size={17}/></span><span className="min-w-0"><span className="block text-sm font-bold">{s.title}</span><span className="block text-sm text-muted">{s.detail}</span></span><span className="ms-auto text-muted group-hover:text-[#16695b]"><Icon name="arrow" size={16}/></span></button>)}</div>
-        </div>:<div className="mx-auto grid max-w-[730px] gap-5" role="log" aria-label="پیام‌های گفت‌وگو">{turns.map(t=><div key={t.id} className="grid min-w-0 gap-4">
-          <div className="ms-auto grid max-w-[94%] min-w-0 justify-items-end gap-1.5 sm:max-w-[81%]"><span className="px-1 text-sm font-bold text-muted">شما</span><div className="grid w-fit max-w-full gap-2 rounded-2xl rounded-tl-sm bg-navy px-3.5 py-2.5 text-sm leading-7 text-white">{t.question&&<p dir="auto" className="whitespace-pre-wrap [overflow-wrap:anywhere]">{t.question}</p>}{t.files.map(file=><AttachmentChip key={file.url} file={file}/>)}</div></div>
-          <div className="flex min-w-0 items-start gap-2.5"><Orb small busy={!t.reply}/>
-            {t.reply?<div className="min-w-0 flex-1"><p className="mb-1 text-sm font-bold text-muted">همراه مالی</p><article className="rounded-2xl rounded-tr-sm border border-line bg-[#fbfaf7] p-3.5 text-sm leading-7 sm:p-4"><h3 className="mb-1 text-base font-extrabold">{t.reply.title}</h3><p>{t.reply.summary}</p><ol className="mt-2 list-decimal space-y-1 ps-5 marker:font-bold marker:text-[#16695b]">{t.reply.steps.map(step=><li key={step}>{step}</li>)}</ol><p className="mt-3 border-t border-line pt-2 text-sm text-muted">{t.reply.note}</p></article><button onClick={()=>copy(t.reply!)} className={subtle}><Icon name="copy" size={16}/>کپی پاسخ</button></div>:<p role="status" className="flex min-h-10 flex-wrap items-center gap-1.5 text-sm font-semibold text-muted">{[0,1,2].map(i=><span key={i} className="size-1.5 animate-bounce rounded-full bg-emerald motion-reduce:animate-none" style={{animationDelay:`${i*100}ms`}}/>)}<span className="ms-1">در حال آماده‌سازی پاسخ…</span></p>}
+        </div>:<div className="mx-auto grid max-w-[820px] gap-7" role="log" aria-label="پیام‌های گفت‌وگو"><div className="mx-auto rounded-full bg-ivory px-4 py-1 text-xs text-muted">{thread?.sample?'گفت‌وگوی نمونه':thread?dateLabel(thread.saved):'امروز'}</div>{turns.map(t=><div key={t.id} className="grid min-w-0 gap-4">
+          <div className="flex items-start gap-2"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-ivory text-muted"><Icon name="user" size={18}/></span><div className="grid max-w-[83%] min-w-0 gap-1"><div className="m4-user-message grid w-fit max-w-full gap-2 rounded-2xl rounded-tr-md bg-[#142435] px-4 py-3 text-sm leading-7 text-white">{t.question&&<p dir="auto" className="whitespace-pre-wrap [overflow-wrap:anywhere]">{t.question}</p>}{t.files.map(file=><AttachmentChip key={file.url} file={file}/>)}</div>{t.at&&<span className="text-xs text-muted">{t.at.toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})}</span>}</div></div>
+          <div className="min-w-0">
+            <div className="mb-3 flex items-center gap-2" dir="ltr"><span className="grid size-9 place-items-center rounded-[10px] bg-gold text-[#101c2c]"><Icon name="spark" size={20}/></span><strong className="text-xs tracking-wide">MIND4MONEY</strong></div>
+            {t.reply?<div className="min-w-0"><article className="px-2 text-sm leading-8 sm:px-4 sm:text-base"><h3 className="mb-1 text-base font-extrabold">{t.reply.title}</h3><p>{t.reply.summary}</p><ul className="mt-2 list-disc space-y-1 ps-5 marker:text-[#1d8a78]">{t.reply.steps.map((step,i)=><li key={i}>{step}</li>)}</ul><p className="m4-chat-note mt-4 flex items-start gap-2 rounded-xl px-3 py-2 text-xs leading-6 text-[#17695c]"><Icon name="info" size={16}/>{t.reply.note}</p></article><div className="mt-2 flex items-center gap-1" dir="ltr"><IconButton icon="copy" label="کپی پاسخ" onClick={()=>copy(t.reply!)}/>{(['like','dislike'] as const).map(value=><button key={value} type="button" aria-label={value==='like'?'پاسخ مفید بود':'پاسخ مفید نبود'} aria-pressed={t.feedback===value} title={value==='like'?'پاسخ مفید بود':'پاسخ مفید نبود'} onClick={()=>feedback(t.id,value)} className={square+(t.feedback===value?' bg-ivory !text-emerald':'')}><Icon name={value} size={17}/></button>)}</div></div>:<p role="status" className="flex min-h-10 items-center gap-2 text-sm text-muted"><Orb small busy/>در حال آماده‌سازی پاسخ…</p>}
           </div>
         </div>)}</div>}
       </div>
-      <div className="shrink-0 border-t border-line bg-white px-3 pt-2.5 pb-2 sm:px-5">
-        {full&&<div className="mb-2 flex flex-wrap items-center justify-between gap-1.5 rounded-xl bg-[#f7efde] px-3 py-1.5 text-sm text-[#705426]"><strong>سهمیه این ماه تمام شده است.</strong><button onClick={upgrade} className="min-h-11 rounded-lg px-2 font-extrabold text-navy hover:bg-white">{usage.plan<3?'ارتقای اشتراک':'مشاهده پلن‌ها'}</button></div>}
+      <div className="shrink-0 px-3 pt-2 pb-2 sm:px-5">
+        {full&&<div className="mb-2 flex flex-wrap items-center justify-between gap-1.5 rounded-xl bg-[#f7efde] px-3 py-1.5 text-sm text-[#705426]"><div><strong>سهمیه این ماه تمام شده است.</strong><p className="mt-1 text-xs">تمدید: {usage.reset}، ساعت ۰۰:۰۰</p></div><button onClick={upgrade} className="min-h-11 rounded-lg px-2 font-extrabold text-navy hover:bg-white">{usage.plan<3?'ارتقای اشتراک':'مشاهده پلن‌ها'}</button></div>}
         {issue&&<p role="alert" className="mb-2 rounded-lg bg-[#fff0eb] px-2 py-1.5 text-sm text-[#993a2c]">{issue}</p>}
-        <form className="rounded-2xl border border-[#e4e4db] bg-[#faf9f6] px-2 pt-1.5 pb-1.5 focus-within:border-emerald" onSubmit={e=>{e.preventDefault();if(sendable)send(prompt)}}>
+        <form className="m4-chat-composer mx-auto max-w-[900px] rounded-[26px] border border-line bg-white px-2 py-1.5 shadow-raised focus-within:border-gold" onSubmit={e=>{e.preventDefault();if(sendable)send(prompt)}}>
           {files.length>0&&<div className="mb-2 flex flex-wrap gap-2">{files.map(file=><AttachmentChip key={file.url} file={file} remove={()=>unattach(file)}/>)}</div>}
           <div className="flex items-end gap-1.5">
             <input ref={picker} type="file" multiple accept="image/*,.pdf,.csv,.txt,.xlsx,.docx" className="hidden" onChange={attach}/>
-            <button type="button" onClick={()=>picker.current?.click()} disabled={full||busy} aria-label="پیوست فایل یا تصویر" title="پیوست فایل یا تصویر" className={`${square} disabled:opacity-50`}><Icon name="clip" size={19}/></button>
-            <textarea rows={1} value={prompt} maxLength={1800} aria-label="پیام شما" placeholder={full?'برای ارسال پیام، سهمیه باید در دسترس باشد.':'پیام خودت را بنویس…'} dir="auto" readOnly={full} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(sendable)send(prompt)}}} className="min-h-11 w-full min-w-0 resize-none rounded-lg border-0 bg-transparent px-2 py-2.5 text-start text-sm leading-6 placeholder:text-muted focus-visible:outline-emerald"/>
-            <button type="submit" disabled={!sendable} aria-label="ارسال پیام" title="ارسال پیام" className="grid size-11 shrink-0 place-items-center rounded-xl bg-navy text-white hover:bg-[#24384f] disabled:bg-[#e6e8e7] disabled:text-[#566272]"><Icon name="send" size={20}/></button>
+            <button type="button" onClick={()=>picker.current?.click()} disabled={full||busy} aria-label="پیوست فایل یا تصویر" title="پیوست فایل یا تصویر" className={`${square} order-3 disabled:opacity-50`}><Icon name="plus" size={22}/></button>
+            <textarea ref={composer} rows={1} value={prompt} maxLength={1800} aria-label="پیام شما" placeholder={full?'برای ارسال پیام، سهمیه باید در دسترس باشد.':'پیام خودت را بنویس…'} dir="auto" readOnly={full} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(sendable)send(prompt)}}} className="order-2 min-h-11 w-full min-w-0 resize-none rounded-lg border-0 bg-transparent px-2 py-2.5 text-start text-sm leading-6 placeholder:text-muted focus-visible:outline-emerald"/>
+            <button type="submit" disabled={!sendable} aria-label="ارسال پیام" title="ارسال پیام" className="order-1 grid size-11 shrink-0 place-items-center rounded-full bg-gold text-[#101c2c] hover:bg-[#d6b77d] disabled:bg-ivory disabled:text-muted"><Icon name="send" size={20}/></button>
           </div>
         </form>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2">
@@ -263,7 +275,7 @@ function AssistantWorkspace({name,thread,prompt,setPrompt,files,attach,unattach,
         </div>
       </div>
     </section>
-    <aside aria-label="تاریخچه و سهمیه" className={`${panel} hidden min-h-0 min-w-0 flex-col gap-4 p-3.5 min-[1180px]:flex`}>
+    <aside aria-label="تاریخچه و سهمیه" className={`m4-chat-panel ${panel} hidden min-h-0 min-w-0 flex-col gap-4 p-3.5 min-[1180px]:flex`}>
       <ChatHistory {...history}/>
       <div className="shrink-0"><UsageCard usage={usage} settings={openQuota} upgrade={upgrade}/></div>
     </aside>
@@ -318,6 +330,8 @@ export default function App(){
   const [account,setAccount]=useState<Account|null>(null),[accounts,setAccounts]=useState<Account[]>([demo])
   const [savedPlan,setPlan]=useState(0), [unread,setUnread]=useState(true)
   const plan=account?savedPlan:0
+  const [chosenMode,setChosenMode]=useState<number|null>(null)
+  const mode=Math.min(chosenMode??plan,plan)
   const [bookings,setBookings]=useState(sampleBookings),[mentorThreads,setMentorThreads]=useState<Record<number,Message[]>>({}),[tickets,setTickets]=useState<Ticket[]>([])
   const name=account?.name.split(' ')[0]??''
   const owner=useRef(demo.phone)
@@ -359,7 +373,7 @@ export default function App(){
     if(owner.current!==a.phone&&a.phone!==demo.phone){setFocus('');setSetupStep(0);setOnboarding(true)}
     if(owner.current!==a.phone){
       const isSample=a.phone===demo.phone
-      setWallets(isSample?['وجه نقد','حساب بانکی']:['وجه نقد']);setReminders([]);setHideAmounts(false);setPlan(0);setTx(isSample?seed:[]);setGoals(isSample?initialGoals:[]);setAssets(isSample?initialAssets:[]);setDebts(isSample?initialDebts:[])
+      setWallets(isSample?['وجه نقد','حساب بانکی']:['وجه نقد']);setReminders([]);setHideAmounts(false);setPlan(0);setChosenMode(null);setTx(isSample?seed:[]);setGoals(isSample?initialGoals:[]);setAssets(isSample?initialAssets:[]);setDebts(isSample?initialDebts:[])
       setLimits([15e6,8e6,6e6,5e6,3e6]);setCompleted(isSample?[1,0,0]:[0,0,0]);setConversations(isSample?examples:[]);setActiveChat(null);setPending(null);setPrompt('');setFiles([])
       setMeter({period:monthKey(new Date()),used:0});setQuotas(plans.map(p=>p.quota));setBookings(isSample?sampleBookings():[]);setMentorThreads({});setTickets([])
       setInterests([]);setAlertsEnabled(false);setPhoneConnected(false);setLastSync(null)
@@ -416,9 +430,9 @@ export default function App(){
     const largest=consent?cats.map(title=>({title,value:sum(current.filter(t=>t.cat===title),'out')})).sort((a,b)=>b.value-a.value)[0]:undefined
     const goal=consent?goals.find(g=>g.saved<g.target):undefined
     const snapshot=consent?{income,expense,debt,largest,assets,goal:goal?{title:goal.title,remaining:goal.target-goal.saved}:undefined}:null
-    const turn:Turn={id:makeId(),question:text,files}
+    const turn:Turn={id:makeId(),question:text,files,at}
     const id=thread?.id??makeId()
-    const reply=makeReply(text,snapshot,plan,files.length>0,thread?.turns.at(-1)?.question)
+    const reply=makeReply(text,snapshot,mode,files.length>0,thread?.turns.at(-1)?.question)
     setConversations(list=>{
       const c=list.find(v=>v.id===id)
       return [{id,title:c?.title??(text.slice(0,53)||'گفت‌وگو درباره پیوست'),turns:[...(c?.turns??[]),turn],saved:at},...list.filter(v=>v.id!==id)]
@@ -452,12 +466,14 @@ export default function App(){
     try{await navigator.clipboard.writeText(text);setToast('پاسخ کپی شد.')}catch{open({kind:'copyReply',text})}
   }
   const quotaOptions=()=>open({kind:'quota'})
+  const quotaInfo=()=>open({kind:'quotaInfo'})
+  const feedback=(id:string,value:'like'|'dislike')=>setConversations(list=>list.map(c=>c.id!==activeChat?c:{...c,turns:c.turns.map(t=>t.id===id?{...t,feedback:t.feedback===value?undefined:value}:t)}))
   const pageName=nav.find(n=>n[0]===page)![1]
   const sectionLink=(label:string,to:Page)=><button onClick={()=>go(to)} className={subtle}>{label}<Icon name="arrow" size={16}/></button>
   const navItem=([id,label,icon]:typeof nav[number])=><a key={id} title={label} aria-label={label} href={`#${id}`} onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();go(id)}}} aria-current={page===id?'page':undefined} className={`relative flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold ${page===id?'bg-[#243347] text-[#f5d296] before:absolute before:inset-y-2.5 before:right-0 before:w-[3px] before:rounded-full before:bg-gold':'text-[#d6dfe8] hover:bg-[#1d2c3f]'}`}><Icon name={icon} size={19}/><span className={compact?'lg:hidden':''}>{label}</span>{id==='assistant'&&!compact&&<span className="ms-auto rounded-md bg-[#35404b] px-1.5 py-0.5 text-xs text-[#f2d4a0]">AI</span>}</a>
   const overlayTitle=overlay ? {
     tx:'ثبت تراکنش جدید',editTx:'ویرایش تراکنش',deleteTx:'حذف تراکنش',search:'جستجوی سایت',wallet:'افزودن حساب',reminder:'یادآوری جدید',customize:'شخصی‌سازی داشبورد',goal:'هدف مالی جدید',asset:'افزودن دارایی',gate:'ورود به MIND4MONEY',notice:'اعلان‌ها',system:'سیستم طراحی',
-    history:'تاریخچه گفت‌وگو',consent:'اجازه استفاده از داده‌های مالی',quota:'سهمیه دستیار مالی',phone:'پیش‌نمایش موبایل',alerts:'هشدارهای بازار',
+    history:'تاریخچه گفت‌وگو',consent:'اجازه استفاده از داده‌های مالی',quota:'تنظیم سهمیه آزمایشی',quotaInfo:'سهمیه دستیار مالی',phone:'پیش‌نمایش موبایل',alerts:'هشدارهای بازار',
     rename:'تغییر نام گفت‌وگو',deleteChat:'حذف گفت‌وگو',copyReply:'کپی پاسخ',article:'جزئیات خبر و تحلیل',
     contribute:'به‌روزرسانی پس‌انداز هدف',pay:'ثبت بازپرداخت',course:'درس‌های دوره',plan:'تأیید تغییر پلن',limit:'ویرایش سقف بودجه',auth:'حساب آزمایشی'
   }[overlay.kind]:''
@@ -498,8 +514,8 @@ export default function App(){
 
       <main className={`mx-auto max-w-[1550px] px-4 sm:px-7 xl:px-8 ${page==='assistant'?'flex h-[calc(100dvh-132px)] lg:h-[calc(100dvh-68px)] min-h-[305px] flex-col gap-3 pt-3 pb-3 sm:gap-4 sm:pt-5':'pt-5 pb-24 lg:pb-8'}`}>
         {locked?<section className={`${panel} p-5`}><h1 tabIndex={-1} ref={heading} className="text-2xl font-extrabold">{pageName}</h1><p className="my-3 text-sm text-muted">برای استفاده از این قابلیت، ابتدا وارد حساب کاربری خود شوید یا ثبت‌نام کنید.</p><Button onClick={()=>open({kind:'gate'})}>ورود یا ثبت‌نام</Button></section>:page==='assistant'?<>
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5"><div><h1 ref={heading} tabIndex={-1} className="text-[23px] font-extrabold sm:text-[28px]">دستیار هوشمند مالی</h1><p className="hidden text-sm text-muted sm:block">{sections.assistant}</p></div><div className="flex items-center gap-2 min-[1180px]:hidden"><button onClick={history.start} className={subtle}><Icon name="plus" size={17}/>گفت‌وگوی جدید</button></div></div>
-          <AssistantWorkspace name={name} thread={thread} prompt={prompt} setPrompt={setPrompt} files={files} attach={attach} unattach={unattach} send={ask} busy={!!pending} usage={usage} consent={consent} openConsent={()=>open({kind:'consent'})} openHistory={()=>open({kind:'history'})} openQuota={quotaOptions} upgrade={()=>go('plans')} history={history} copy={copyReply} issue={chatIssue}/>
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5"><div><h1 ref={heading} tabIndex={-1} className="text-[23px] font-extrabold sm:text-[28px]">دستیار هوشمند مالی</h1><p className="hidden text-sm text-muted sm:block">{sections.assistant}</p></div><div className="flex flex-wrap items-center gap-2"><button onClick={quotaInfo} className="flex min-h-10 items-center gap-2 rounded-xl border border-line bg-white px-3 text-sm font-bold" aria-label="جزئیات سهمیه ماهانه"><Icon name="chart" size={17}/><span>سهمیه: <span className="text-[#17695c]">{f(Math.max(usage.limit-usage.used,0))}</span> از {f(usage.limit)} پیام</span></button><button onClick={history.start} className={subtle+' min-[1180px]:hidden'}><Icon name="plus" size={17}/>گفت‌وگوی جدید</button></div></div>
+          <AssistantWorkspace name={name} thread={thread} prompt={prompt} setPrompt={setPrompt} files={files} attach={attach} unattach={unattach} send={ask} busy={!!pending} usage={usage} consent={consent} openConsent={()=>open({kind:'consent'})} openHistory={()=>open({kind:'history'})} openQuota={quotaInfo} upgrade={()=>go('plans')} history={history} copy={copyReply} issue={chatIssue} mode={mode} setMode={setChosenMode} feedback={feedback}/>
         </>:page==='dashboard'?<>
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h1 ref={heading} tabIndex={-1} className="text-3xl font-black">{name?name+'، خوش آمدی':'داشبورد مالی'}</h1><p className="mt-1 text-sm text-muted">تصویر روشن از وضعیت مالی شما</p></div>{account&&<Button onClick={()=>open({kind:'tx'})}><Icon name="plus"/> ثبت تراکنش</Button>}</div>
           {account?<div className="mx-auto grid max-w-5xl gap-5">
@@ -591,6 +607,7 @@ export default function App(){
       }}>حذف گفت‌وگو</button><Button kind="light" onClick={close}>انصراف</Button></div></div>}
       {overlay.kind==='consent'&&<div className="grid gap-3 text-sm leading-7"><p>با اجازه شما، دستیار می‌تواند برای پاسخ‌های بعدی مجموع درآمد و هزینه، دسته‌های مخارج، مانده بدهی، اهداف و ترکیب سبد همین پیش‌نمایش را بخواند.</p><p className="rounded-xl bg-[#eff5f1] p-3 text-[#184d43]">اتصال فقط محلی است؛ داده‌ای به بانک، سرویس هوش مصنوعی یا سرور ارسال نمی‌شود. لغو اجازه، پاسخ‌های قبلی را پاک نمی‌کند.</p><div className="flex flex-wrap gap-2"><Button onClick={()=>{setConsent(!consent);success(consent?'دسترسی برای پاسخ‌های بعدی قطع شد.':'استفاده محلی از داده‌های مالی مجاز شد.')}}>{consent?'قطع اتصال داده‌ها':'اجازه و اتصال محلی'}</Button><Button kind="light" onClick={close}>بستن</Button></div></div>}
       {overlay.kind==='copyReply'&&<div className="grid gap-2"><p className="text-sm text-muted">مرورگر اجازه کپی خودکار نداد. متن زیر را انتخاب و کپی کنید.</p><textarea aria-label="متن پاسخ" className={`${input} min-h-48 py-3`} value={overlay.text} readOnly onFocus={e=>e.currentTarget.select()} autoFocus/></div>}
+      {overlay.kind==='quotaInfo'&&<div className="grid gap-4"><div className="rounded-xl border border-line p-4"><p className="text-sm text-muted">پلن {plans[plan].name} · سهمیه ماهانه</p><p className="mt-2 text-2xl font-extrabold">{f(Math.max(0,usage.limit-usage.used))} پیام باقی‌مانده</p><p className="mt-2 mb-2 text-sm text-muted">{f(usage.used)} از {f(usage.limit)} پیام استفاده شده</p><Progress percent={Math.round(usage.used/usage.limit*100)} label="درصد مصرف سهمیه"/><p className="mt-3 text-sm">بازنشانی: {usage.reset}، ساعت ۰۰:۰۰ به وقت دستگاه</p></div><p className="text-sm leading-7 text-muted">این سهمیه برای همه گفتگوها و سطح‌های دستیار مشترک است. تغییر گفتگو یا حذف پیام آن را بازنمی‌گرداند. سهمیه و پاسخ‌ها در این پیش‌نمایش فقط در نشست آزمایشی محاسبه می‌شوند.</p>{plan<3&&<Button kind="gold" onClick={()=>{close();go('plans')}}>ارتقای اشتراک</Button>}<Button kind="light" onClick={close}>بستن</Button></div>}
       {overlay.kind==='quota'&&<form className="grid gap-3" noValidate onSubmit={e=>{
         e.preventDefault()
         const fd=new FormData(e.currentTarget)

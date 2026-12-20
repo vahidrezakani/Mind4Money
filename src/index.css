@@ -72,3 +72,14 @@
 [data-theme="dark"] .m4-surface :where(.bg-\[\#eff5f1\],.bg-\[\#fbfaf7\],.bg-\[\#faf7ee\],.bg-\[\#f9f7f1\]) { background-color:#25394a;color:#e8edf2; }
 [data-theme="dark"] .m4-surface :where(.text-\[\#16695b\],.text-\[\#17695c\]) { color:#8ee2c6; }
 
+
+/* MIND4MONEY chat workspace: quiet canvas and brand-colored actions. */
+.m4-chat-panel { background: #faf9f6; box-shadow: none; }
+.m4-chat-note { background: #e4efe8; }
+.m4-chat-quota { background: #f7f5f0; }
+.m4-chat-composer textarea { background: transparent !important; }
+[data-theme="dark"] .m4-chat-panel { background: #1b293a !important; }
+[data-theme="dark"] .m4-chat-quota,
+[data-theme="dark"] .m4-chat-note { background: #283c47; color: #b6e4d7; }
+[data-theme="dark"] .m4-chat-model { color: #e8edf2; }
+[data-theme="dark"] .m4-chat-panel .bg-\[\#ede8dc\] { background: #3a3b35; border-color: #8d7951; }
