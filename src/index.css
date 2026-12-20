@@ -280,3 +280,12 @@ html:has([data-theme="dark"]), body:has([data-theme="dark"]) {
 [data-theme="dark"] svg circle[fill="#fff"][stroke="#16695b"] { fill: #161F2E; }
 [data-theme="dark"] .m4-chat-panel .m4-chat-note { color: #A5E8CF; }
 [data-theme="dark"] .m4-chat-panel .bg-\[\#fcfbf8\]:hover:not(:disabled) { background: #27364B !important; }
+
+/* Print the financial report without navigation or controls. */
+@media print {
+  aside[aria-label="منوی اصلی"], header, .mobile-nav, main footer, main button, main select, [role="status"] { display: none !important; }
+  [data-theme] { background: white !important; color: #101c2c !important; }
+  main { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+  aside + div { margin-right: 0 !important; }
+  main section { break-inside: avoid; box-shadow: none !important; }
+}
