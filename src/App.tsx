@@ -470,7 +470,7 @@ export default function App(){
       <nav className="mt-6 flex flex-1 flex-col gap-1">
         {navItem(nav.find(n=>n[0]==='dashboard')!)}
         {([['مدیریت مالی',['transactions','budget','goals']],['دارایی و گزارش‌ها',['assets','reports','health']],['هوشمندی مالی',['assistant','tools']],['اخبار و تحلیل بازار',['markets']],['خدمات و آموزش',['academy','mentoring']]] as const).map(([title,ids])=>{if(title==='اخبار و تحلیل بازار')return navItem(nav.find(n=>n[0]==='markets')!);const expanded=groups.includes(title);return <div key={title} className="grid gap-1">{!compact&&<button aria-expanded={expanded} onClick={()=>setGroups(g=>g.includes(title)?g.filter(t=>t!==title):[...g,title])} className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-bold text-[#d6dfe8] hover:bg-[#243347]">{title}<Icon name="down" size={15}/></button>}{(compact||expanded)&&ids.map(id=>navItem(nav.find(n=>n[0]===id)!))}</div>})}
-        {navItem(nav.find(n=>n[0]==='support')!)}{navItem(nav.find(n=>n[0]==='home')!)}
+        {navItem(nav.find(n=>n[0]==='support')!)}
       </nav>
       <div className={compact?'hidden':'mt-7'}><div className="rounded-2xl border border-[#555349] bg-linear-to-br from-[#293b49] to-[#162635] p-3.5 shadow-[inset_0_1px_0_#ffffff24,0_8px_18px_#0b142150]">
         <div className="flex items-center gap-2 text-sm font-bold text-[#efd09a]"><Icon name="crown" size={18}/> پلن {plans[plan].name}</div>
