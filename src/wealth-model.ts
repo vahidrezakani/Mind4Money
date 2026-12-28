@@ -28,6 +28,25 @@ export function parsePurchaseText(raw:string){
  if(!amountOK(value)||value<=0)return {error:'مبلغ و واحد تومان یا ریال به‌وضوح شناسایی نشد؛ مبلغ را دستی وارد کنید.'}
  return {amount:value,error:undefined}
 }
+// A spoken purchase is a single total, not a balance, quote, or per-item price.
+export function parseVoicePurchase(raw:string):{title?:string;amount?:number;category?:string;error?:string}{
+ const s=norm(raw).replace(/تومن/g,'تومان').replace(/[۰-۹]/g,x=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(x))).replace(/[٠-٩]/g,x=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(x)))
+ if(!s)return {}
+ if(/چقدر|چنده|قیمتش چیه|بخرم|نخریدم|مانده|موجودی|واریز|هر\s*(?:کدام|کدوم|دانه|دونه|عدد|بسته)|قیمت واحد/.test(s)||/[؟?]/.test(s))return {error:'یک خرید انجام‌شده و مبلغ کل آن را بیان کنید.'}
+ const numberWords='صفر|یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده|یازده|دوازده|سیزده|چهارده|پانزده|شانزده|هفده|هجده|نوزده|بیست|سی|چهل|پنجاه|شصت|هفتاد|هشتاد|نود|صد|یکصد|دویست|سیصد|چهارصد|پانصد|ششصد|هفتصد|هشتصد|نهصد|هزار|میلیون|میلیارد|و'
+ const amountPattern=new RegExp('(?:[0-9][0-9٬,]*(?:[.٫][0-9]+)?\\s*(?:(?:میلیون|هزار)\\s*)?|(?:(?:'+numberWords+')\\s+)+)(?:تومان|ریال)','g')
+ const matches=[...s.matchAll(amountPattern)]
+ if(matches.length!==1)return {error:matches.length?'چند مبلغ شناسایی شد؛ هر خرید را جداگانه ثبت کنید.':'مبلغ کل را همراه تومان یا ریال بگویید.'}
+ const match=matches[0]
+ const amount=parsePurchaseText(match[0]).amount
+ if(!amount)return {error:'مبلغ معتبر شناسایی نشد.'}
+ const title=s.slice(0,match.index)+ ' '+s.slice(match.index!+match[0].length)
+ if(/هزار|میلیون|میلیارد|تومان|ریال/.test(title))return {error:'مبلغ کل را به صورت یک عدد یا عبارت کامل بیان کنید.'}
+ const clean=title.replace(/(?:^|\s)(?:من|امروز|الان|دیروز|یه|یک|دونه|دانه|عدد|رو|را|خریدم|خریدیم|خرید|کردم|کردیم|دادم|پرداختم|پرداخت|هزینه|بابت|به مبلغ|مبلغ|شد|بود)(?=\s|$)/g,' ').replace(/[،,؛.!:]/g,' ').replace(/\s+/g,' ').trim()
+ if(!clean||clean.length>65)return {error:'نام کالا یا خدمت را کوتاه و واضح بیان کنید.'}
+ const category=/چیپس|نان|شیر|میوه|غذا|قهوه|خوراک|رستوران|برنج|ماست|گوشت|سوپرمارکت|بستنی/.test(clean)?'خوراک':/تاکسی|بنزین|مترو|اتوبوس|اسنپ|کرایه|سوخت/.test(clean)?'حمل‌ونقل':/اجاره|قبض|مسکن/.test(clean)?'مسکن':/لباس|کفش|کتاب|گوشی|لپ تاپ/.test(clean)?'خرید و سبک زندگی':'سایر'
+ return {title:clean,amount,category}
+}
 export const assetTotal=(as:Asset[])=>as.reduce((s,a)=>s+a.value,0)
 export function allocation(as:Asset[]){const total=assetTotal(as),map=new Map<string,number>();for(const a of as){const c=a.category??'سایر';map.set(c,(map.get(c)??0)+a.value)}return [...map].map(([label,value])=>({label,value,percent:total>0?value/total*100:0})).sort((a,b)=>b.value-a.value)}
 export function applyTrade(a:Asset,kind:Trade['kind'],qty:number,price:number,fee:number):{asset:Asset;amount:number;realized?:number}|null{

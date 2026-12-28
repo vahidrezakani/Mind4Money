@@ -37,3 +37,11 @@ test('weighted trade cost includes fees, recognizes sale gain and prevents overs
  assert.equal(cash.amount,30);assert.equal(cash.asset.value,1000)
  assert.equal(allocation([a])[0].percent,100)
 })
+
+test('voice purchase extracts a natural language item and total, not a balance or comparison',async()=>{
+ const {parseVoicePurchase}=await import('../src/wealth-model.ts')
+ assert.deepEqual(parseVoicePurchase('امروز یه دونه چیپس خریدم دویست و پنجاه هزار تومان'),{title:'چیپس',amount:250000,category:'خوراک'})
+ assert.deepEqual(parseVoicePurchase('چیپس رو خریدم ۲۵۰ هزار تومن'),{title:'چیپس',amount:250000,category:'خوراک'})
+ assert.deepEqual(parseVoicePurchase('۲۵۰۰۰۰۰ ریال بابت خرید تاکسی پرداخت کردم'),{title:'تاکسی',amount:250000,category:'حمل‌ونقل'})
+ for(const raw of ['چیپس خریدم','مانده ۲۵۰ هزار تومان','چیپس ۲۵۰ هزار تومان یا ۳۰۰ هزار تومان','چیپس هر دونه ۲۵۰ هزار تومان','چیپس ۲ میلیون و ۳۰۰ هزار تومان','چیپس ۲۵۰ هزار تومان بخرم؟','۲۵۰ هزار تومان'])assert.equal(parseVoicePurchase(raw).amount,undefined,raw)
+})
