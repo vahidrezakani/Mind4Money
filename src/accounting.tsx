@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import type {Dispatch,FormEvent,ReactNode,SetStateAction} from 'react'
+import type {ReportData} from './management-model'
 import {VoiceDictation,VoiceIcon} from './assistant-voice'
 import {asDocs,balance,cashNames,faDate,flow,format as n,groups,line,money as m,pairDocument,summary,today,validateDoc} from './accounting-model'
 import type {AccountCode,AccountGroup,Doc,Fiscal,Journal,Line} from './accounting-model'
@@ -35,13 +36,14 @@ const initialInvoices:Invoice[]=[
 function formData(e:FormEvent<HTMLFormElement>){e.preventDefault();return new FormData(e.currentTarget)}
 const opts=(values:string[])=>values.map(v=><option key={v}>{v}</option>)
 const amountInput=(name='amount',min=1)=><input name={name} type="number" step="1" min={min} max="100000000000000" required className={field}/>
-type Props={active:boolean;tab:AccountingTab;navigationRevision:number;onTabChange:(tab:AccountingTab)=>void;branch:string;branches:string[];write:boolean;manage:boolean;role:string;journal:Journal[];setJournal:Dispatch<SetStateAction<Journal[]>>;chart:AccountCode[];setChart:Dispatch<SetStateAction<AccountCode[]>>}
-export default function Accounting({active,tab,navigationRevision,onTabChange,branch,branches,write,manage,role,journal,setJournal,chart,setChart}:Props){
+type Props={onReportData:(data:ReportData)=>void;active:boolean;tab:AccountingTab;navigationRevision:number;onTabChange:(tab:AccountingTab)=>void;branch:string;branches:string[];write:boolean;manage:boolean;role:string;journal:Journal[];setJournal:Dispatch<SetStateAction<Journal[]>>;chart:AccountCode[];setChart:Dispatch<SetStateAction<AccountCode[]>>}
+export default function Accounting({onReportData,active,tab,navigationRevision,onTabChange,branch,branches,write,manage,role,journal,setJournal,chart,setChart}:Props){
  const [notice,setNotice]=useState(''),[query,setQuery]=useState(''),[periods,setPeriods]=useState<Fiscal[]>([initialFiscal]),[period,setPeriod]=useState(initialFiscal.name),[date,setDate]=useState(now)
  const [drafts,setDrafts]=useState<Doc[]>([]),[reversed,setReversed]=useState<string[]>([]),[editing,setEditing]=useState<string|null>(null),[docTitle,setDocTitle]=useState(''),[docParty,setDocParty]=useState(''),[docBranch,setDocBranch]=useState(branch==='all'?branches[0]:branch),[docKind,setDocKind]=useState<Journal['kind']>('normal'),[lines,setLines]=useState<Line[]>([line('بانک و صندوق'),line('درآمد فروش')]),[docForm,setDocForm]=useState(false),[selectedDoc,setSelectedDoc]=useState<string|null>(null)
  const [parties,setParties]=useState<Party[]>([{name:'مشتری نمونه',type:'مشتری',code:'P001'},{name:'تأمین‌کننده نمونه',type:'تأمین‌کننده',code:'P002'}])
  const [products,setProducts]=useState<Product[]>([{sku:'K001',name:'کالای نمونه'}]),[moves,setMoves]=useState<Move[]>([]),[invoices,setInvoices]=useState(initialInvoices),[checks,setChecks]=useState<Check[]>([]),[pays,setPays]=useState<Pay[]>([{name:'حقوق تیم مالی',branch:'مرکزی',gross:95e6,deduction:0,status:'پرداخت‌شده',legacy:true}]),[assets,setAssets]=useState<Asset[]>([{name:'تجهیزات اداری',branch:'مرکزی',cost:160e6,salvage:0,life:60,depreciation:0}]),[taxes,setTaxes]=useState<Tax[]>([{title:'پرونده نمونه',branch:'مرکزی',amount:0,status:'در انتظار بررسی',kind:'ارزش افزوده'}])
  const [audits,setAudits]=useState<{at:string;action:string;detail:string;by:string}[]>([]),[accountFilter,setAccountFilter]=useState('بانک و صندوق'),[partyFilter,setPartyFilter]=useState(''),[smartText,setSmartText]=useState(''),[smartAnswer,setSmartAnswer]=useState(''),[voice,setVoice]=useState(false),[image,setImage]=useState<File|null>(null),[imageUrl,setImageUrl]=useState(''),[ocr,setOcr]=useState(''),[ocrBusy,setOcrBusy]=useState(false)
+ useEffect(()=>{onReportData({invoices,checks,products})},[onReportData,invoices,checks,products])
  const seq=useRef(1),invoiceSeq=useRef(3)
  const nextNo=()=> 'A-'+String(seq.current++).padStart(5,'0')
  const log=(action:string,detail:string)=>setAudits(a=>[{at:new Date().toISOString(),action,detail,by:role},...a])
