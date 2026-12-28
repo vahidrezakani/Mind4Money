@@ -8,8 +8,10 @@ export const mainButton=`inline-flex min-h-11 items-center justify-center rounde
 export const secondary=`inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-white px-3 text-sm font-bold text-[#16695b] shadow-raised hover:bg-[#edf5f1] ${lift}`
 export function Label({title,children}:{title:string;children:ReactNode}){return <label className="grid gap-1.5 text-sm font-semibold">{title}{children}</label>}
 export const latin=(s:string)=>s.replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)-(c<'۰'?1632:1776)))
-export type Account={name:string;phone:string;email:string;password:string;emailVerified:boolean;extraSession:boolean}
+export type Account={name:string;phone:string;email:string;password:string;emailVerified:boolean;extraSession:boolean;enterpriseAccess?:boolean}
 export const demo:Account={name:'امین رضایی',phone:'09120000000',email:'amin@example.test',password:'demo1234',emailVerified:true,extraSession:true}
+// Pre-provisioned sample subscriber; never used as production authentication.
+export const organizationDemo:Account={name:'مدیر سازمان نمونه',phone:'09120000001',email:'organization@example.test',password:'OrgDemo2026',emailVerified:true,extraSession:false,enterpriseAccess:true}
 export type AuthMode='login'|'signup'|'otp'|'forgot'
 const titles={login:'ورود به حساب',signup:'ساخت حساب آزمایشی',otp:'ورود با کد یک‌بارمصرف',forgot:'بازیابی رمز عبور'}
 const emailValid=(v:string)=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
