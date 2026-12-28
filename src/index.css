@@ -327,3 +327,5 @@ html:has([data-theme="dark"]), body:has([data-theme="dark"]) {
 @media (max-width: 639px) {
   [data-theme="dark"] .m4-landing-hero > svg { opacity: .20; }
 }
+
+@media print { .m4-quick-mic { display: none !important; } }

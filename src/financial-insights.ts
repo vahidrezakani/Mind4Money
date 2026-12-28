@@ -51,7 +51,7 @@ export const suggestions = [
 ]
 
 export type Snapshot = { income:number; expense:number; debt:number; largest?:{ title:string; value:number }; assets:{ title:string; value:number }[]; goal?:{ title:string; remaining:number } }
-export type Reply = { title:string; summary:string; steps:string[]; note:string }
+export type Reply = { title:string; summary:string; steps:string[]; note:string; metrics?:{label:string;value:number}[]; actions?:{label:string;page:'reports'|'budget'|'goals'|'shopping'|'assets'|'markets'}[]; purchaseText?:string }
 type Intent = 'financial'|'expense'|'portfolio'|'goal'|'education'|'market'|'other'
 const clean = (s:string) => s.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ')
 const marketTopic = (s:string):Topic|undefined => {

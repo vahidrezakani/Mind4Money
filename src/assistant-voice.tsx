@@ -123,9 +123,9 @@ export function VoiceConversation({close,send,busy,reply,replyId,remaining,upgra
  </dialog>
 }
 
-export function VoiceDictation({close,insert,purchase}:{close:()=>void;insert?:(text:string)=>void;purchase?:(title:string,amount:number,category:string)=>void}){
+export function VoiceDictation({close,insert,purchase,initialText=''}:{close:()=>void;initialText?:string;insert?:(text:string)=>void;purchase?:(title:string,amount:number,category:string)=>void}){
  const dialog=useRef<HTMLDialogElement>(null),instance=useRef<Recognition|null>(null)
- const [listening,setListening]=useState(false),[text,setText]=useState(''),[error,setError]=useState('')
+ const [listening,setListening]=useState(false),[text,setText]=useState(initialText),[error,setError]=useState('')
  const available=!!recognizer()
  const proposal=purchase?parseVoicePurchase(text):undefined
  useEffect(()=>{dialog.current?.showModal();return()=>{const r=instance.current;instance.current=null;r?.abort()}},[])
